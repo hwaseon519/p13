@@ -1,0 +1,1250 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>하루코스 · 코스 내 장소 예약</title>
+<meta name="description" content="UC03 코스내장소예약 화면설계 · 대시보드(초기화면) → S2 코스 결과 → S4 장소 예약(시간·인원·대기 현황) → 예약 확정·코스 반영. A1 대기 등록, E1/G2 예약 플랫폼 연동 실패. SD_02 UI/UX 설계서·SD_04 스타일가이드 준수.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+/* =========================================================
+   UC_03 코스내장소예약 — 화면설계 프로토타입
+   ▸ 아래 [SD_04 이식] 블록은 SD_04_스타일가이드_맞춤하루코스.html 의
+     토큰·기초·제품 컴포넌트 CSS 를 원문 그대로 옮긴 것이다. 수정 금지.
+   ▸ [UC03 앱 레이아웃] 블록은 UC_02 와 공유하는 앱 셸 + 이 화면 전용 요소(토큰만 사용).
+   ========================================================= */
+/* ---------- [SD_04 이식] 시작 ---------- */
+:root{
+  /* Brand / Primary — "하루 블루" : 진행·현재·주요 행동 (SD_02 §13-1 진행중=파랑) */
+  --primary-50:#EEF4FF; --primary-100:#DCE8FF; --primary-200:#B7CFFF; --primary-400:#5B8CF7;
+  --primary-500:#2B6BF3; --primary-600:#1E5BD8; --primary-700:#1D4ED8; --primary-800:#173FA8;
+  /* Accent — 노을 코랄 : 장식·일러스트·하이라이트 전용 (텍스트 금지, 대비 2.82) */
+  --accent-500:#FF6B4A; --accent-50:#FFF1EC;
+  /* Semantic — §13-1 상태 규약 */
+  --success-600:#13795B; --success-50:#E8F6EF; --success-500:#1F9D74;
+  --warning-600:#B54708; --warning-50:#FFF5E6; --warning-500:#F08C00;
+  --danger-600:#C8321E;  --danger-50:#FEF1EE;  --danger-500:#E5483A;
+  /* Domain — 실내/실외, 이동수단 */
+  --indoor-600:#5B3FD9;  --indoor-50:#F2EEFF;
+  --outdoor-600:#0B7A6E; --outdoor-50:#E6F6F4;
+  --transit:#2B6BF3; --walk:#0B7A6E; --car:#4B5563;
+  /* Neutral */
+  --gray-900:#1A1D23; --gray-700:#4B5563; --gray-500:#6B7280; --gray-400:#9AA1AC;
+  --gray-300:#D1D5DB; --gray-200:#E5E7EB; --gray-100:#EEF0F3; --gray-50:#F7F8FA; --white:#FFFFFF;
+
+  /* Semantic aliases (테마 전환은 이 층만 바꾼다) */
+  --bg:var(--gray-50); --surface:var(--white); --surface-2:var(--gray-100);
+  --text:var(--gray-900); --text-2:var(--gray-700); --text-3:var(--gray-500); --text-disabled:var(--gray-400);
+  --border:var(--gray-200); --border-strong:var(--gray-300);
+  --action:var(--primary-500); --action-hover:var(--primary-600); --action-text:var(--primary-700); --action-soft:var(--primary-50);
+
+  /* Type */
+  --font:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  /* Spacing (4pt) */
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:24px; --s8:32px; --s10:40px; --s12:48px; --s16:64px;
+  /* Radius */
+  --r-xs:6px; --r-sm:8px; --r-md:12px; --r-lg:16px; --r-xl:24px; --r-full:999px;
+  /* Elevation */
+  --e1:0 1px 2px rgba(17,24,39,.06),0 1px 1px rgba(17,24,39,.04);
+  --e2:0 4px 12px rgba(17,24,39,.08);
+  --e3:0 12px 32px rgba(17,24,39,.14);
+  /* Motion */
+  --ease:cubic-bezier(.2,.8,.2,1); --d-fast:120ms; --d-base:200ms; --d-slow:320ms;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E1013; --surface:#14171C; --surface-2:#1C2027;
+    --text:#E6E8EC; --text-2:#B7BDC6; --text-3:#9AA3AF; --text-disabled:#5C636E;
+    --border:#262B33; --border-strong:#353B45;
+    --action:#5B8CF7; --action-hover:#6EA2FF; --action-text:#6EA2FF; --action-soft:#16233F;
+    --success-600:#4ADE9A; --success-50:#10261D; --warning-600:#FFB547; --warning-50:#2A1D0A;
+    --danger-600:#FF7A66; --danger-50:#2C1412; --indoor-600:#A898FF; --indoor-50:#1F1A3A;
+    --outdoor-600:#4FD1C0; --outdoor-50:#0E2522; --primary-50:#16233F; --primary-100:#1B2C50; --primary-700:#6EA2FF;
+    --gray-100:#1C2027; --gray-200:#262B33; --gray-300:#353B45;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E1013; --surface:#14171C; --surface-2:#1C2027;
+  --text:#E6E8EC; --text-2:#B7BDC6; --text-3:#9AA3AF; --text-disabled:#5C636E;
+  --border:#262B33; --border-strong:#353B45;
+  --action:#5B8CF7; --action-hover:#6EA2FF; --action-text:#6EA2FF; --action-soft:#16233F;
+  --success-600:#4ADE9A; --success-50:#10261D; --warning-600:#FFB547; --warning-50:#2A1D0A;
+  --danger-600:#FF7A66; --danger-50:#2C1412; --indoor-600:#A898FF; --indoor-50:#1F1A3A;
+  --outdoor-600:#4FD1C0; --outdoor-50:#0E2522; --primary-50:#16233F; --primary-100:#1B2C50; --primary-700:#6EA2FF;
+  --gray-100:#1C2027; --gray-200:#262B33; --gray-300:#353B45;
+}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;line-height:1.6;letter-spacing:-0.01em;word-break:keep-all;overflow-wrap:anywhere}
+a{color:var(--action-text)}
+code,.mono{font-family:var(--mono);font-size:.86em}
+code{background:var(--surface-2);padding:1px 6px;border-radius:var(--r-xs)}
+:focus-visible{outline:3px solid var(--primary-400);outline-offset:2px;border-radius:var(--r-xs)}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+
+/* =========================================================
+   PRODUCT COMPONENTS (실제 서비스에 그대로 이식할 클래스)
+   ========================================================= */
+/* Icons */
+.ic{width:20px;height:20px;flex:none;display:inline-block;vertical-align:middle}
+.ic-sm{width:16px;height:16px}
+
+/* Buttons */
+.btn{--h:48px;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:var(--h);padding:0 20px;border-radius:var(--r-md);border:1px solid transparent;font:inherit;font-weight:700;font-size:15px;cursor:pointer;transition:background var(--d-fast) var(--ease),transform var(--d-fast) var(--ease),box-shadow var(--d-fast);white-space:nowrap;position:relative;text-decoration:none}
+.btn:active:not([aria-disabled="true"]){transform:scale(.98)}
+.btn-primary{background:var(--action);color:#fff}
+.btn-primary:hover{background:var(--action-hover)}
+.btn-secondary{background:var(--action-soft);color:var(--action-text)}
+.btn-secondary:hover{background:var(--primary-100)}
+.btn-tertiary{background:var(--surface);color:var(--text);border-color:var(--border-strong)}
+.btn-tertiary:hover{background:var(--surface-2)}
+.btn-ghost{background:transparent;color:var(--text-2)}
+.btn-ghost:hover{background:var(--surface-2)}
+.btn-danger{background:var(--danger-600);color:#fff}
+.btn-sm{--h:36px;padding:0 14px;font-size:14px;border-radius:var(--r-sm)}
+.btn-lg{--h:56px;padding:0 24px;font-size:17px;border-radius:var(--r-lg)}
+.btn-block{width:100%}
+.btn[aria-disabled="true"]{background:var(--surface-2);color:var(--text-disabled);border-color:transparent;cursor:not-allowed}
+.btn .lock{opacity:.9}
+/* disabled-reason tooltip (U1·§12-2 규칙2) */
+.has-tip{position:relative;display:inline-flex}
+.tip{position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%) translateY(4px);background:var(--gray-900);color:#fff;font-size:13px;font-weight:500;line-height:1.45;padding:8px 12px;border-radius:var(--r-sm);width:max-content;max-width:260px;white-space:normal;opacity:0;pointer-events:none;transition:opacity var(--d-fast),transform var(--d-fast);z-index:5;box-shadow:var(--e3)}
+.tip::after{content:"";position:absolute;top:100%;left:50%;transform:translateX(-50%);border:6px solid transparent;border-top-color:var(--gray-900)}
+.has-tip:hover .tip,.has-tip:focus-within .tip{opacity:1;transform:translateX(-50%) translateY(0)}
+[data-theme="dark"] .tip{background:#E6E8EC;color:#14171C}
+[data-theme="dark"] .tip::after{border-top-color:#E6E8EC}
+
+/* Badge / Tag */
+.badge{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;border-radius:var(--r-xs);font-size:12px;font-weight:700;white-space:nowrap}
+.badge .ic{width:14px;height:14px}
+.b-indoor{background:var(--indoor-50);color:var(--indoor-600)}
+.b-outdoor{background:var(--outdoor-50);color:var(--outdoor-600)}
+.b-success{background:var(--success-50);color:var(--success-600)}
+.b-warning{background:var(--warning-50);color:var(--warning-600)}
+.b-danger{background:var(--danger-50);color:var(--danger-600)}
+.b-info{background:var(--primary-50);color:var(--action-text)}
+.b-neutral{background:var(--surface-2);color:var(--text-2)}
+
+/* Chips (취향 다중선택) */
+.chip-group{display:flex;flex-wrap:wrap;gap:8px}
+.chipx{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 16px;border-radius:var(--r-full);border:1px solid var(--border-strong);background:var(--surface);color:var(--text-2);font:inherit;font-size:14px;font-weight:600;cursor:pointer;transition:all var(--d-fast)}
+.chipx[aria-pressed="true"]{background:var(--action-soft);border-color:var(--action);color:var(--action-text)}
+.chipx[aria-pressed="true"]::before{content:"";width:14px;height:14px;background:currentColor;-webkit-mask:url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="black" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>') center/contain no-repeat;mask:url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="black" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>') center/contain no-repeat}
+
+/* Segmented (단일선택: 이동수단·실내외·예산기준) */
+.seg{display:inline-flex;background:var(--surface-2);border-radius:var(--r-md);padding:4px;gap:4px}
+.seg button{border:0;background:transparent;font:inherit;font-size:14px;font-weight:600;color:var(--text-2);height:40px;padding:0 16px;border-radius:var(--r-sm);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.seg button[aria-checked="true"]{background:var(--surface);color:var(--text);box-shadow:var(--e1)}
+
+/* Fields */
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field label{font-size:14px;font-weight:700;color:var(--text)}
+.field .req{color:var(--danger-600);margin-left:2px}
+.field .help{font-size:13px;color:var(--text-3)}
+.field .err{font-size:13px;color:var(--danger-600);display:flex;gap:4px;align-items:center;font-weight:600}
+.input,.select{height:48px;padding:0 14px;border-radius:var(--r-md);border:1px solid var(--border-strong);background:var(--surface);color:var(--text);font:inherit;font-size:15px;width:100%;transition:border-color var(--d-fast),box-shadow var(--d-fast)}
+.input:hover,.select:hover{border-color:var(--gray-400)}
+.input:focus,.select:focus{outline:0;border-color:var(--action);box-shadow:0 0 0 3px var(--primary-100)}
+.input[aria-invalid="true"]{border-color:var(--danger-600);box-shadow:0 0 0 3px var(--danger-50)}
+.input[readonly]{background:var(--surface-2);color:var(--text-2);border-style:dashed}
+.input-affix{position:relative}
+.input-affix .input{padding-right:40px;text-align:right}
+.input-affix span{position:absolute;right:14px;top:50%;transform:translateY(-50%);color:var(--text-3);font-size:14px}
+textarea.input{height:auto;min-height:96px;padding:12px 14px;resize:vertical}
+.daygrid{display:flex;gap:6px;flex-wrap:wrap}
+.daygrid button{width:40px;height:40px;border-radius:50%;border:1px solid var(--border-strong);background:var(--surface);font:inherit;font-weight:700;font-size:14px;color:var(--text-2);cursor:pointer}
+.daygrid button[aria-pressed="true"]{background:var(--danger-50);border-color:var(--danger-600);color:var(--danger-600)}
+
+/* Stars */
+.stars{display:inline-flex;gap:2px}
+.stars button{border:0;background:none;padding:2px;cursor:pointer;color:var(--gray-300);line-height:0}
+.stars button[aria-checked="true"],.stars button.on{color:#F5B400}
+.stars svg{width:28px;height:28px}
+
+/* ---------- C1 진행 레일 ---------- */
+.rail{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:14px 18px;display:flex;flex-direction:column;gap:12px;box-shadow:var(--e1)}
+.rail-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.rail-id{font-size:13px;font-weight:700;color:var(--text-3)}
+.steps{display:flex;align-items:center;list-style:none;margin:0;padding:0;gap:0;flex:1;min-width:0}
+.steps li{display:flex;align-items:center;flex:1;min-width:0}
+.steps li:last-child{flex:none}
+.step{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--text-3);border:0;background:none;padding:4px 6px;border-radius:var(--r-sm);font-family:inherit;white-space:nowrap}
+.step .n{width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;background:var(--surface-2);color:var(--text-3);flex:none}
+.step.done{color:var(--text-2);cursor:pointer}
+.step.done .n{background:var(--success-600);color:#fff}
+.step.cur{color:var(--action-text);background:var(--action-soft)}
+.step.cur .n{background:var(--action);color:#fff}
+.steps .ln{flex:1;height:2px;background:var(--border);margin:0 4px;min-width:8px}
+.steps .ln.done{background:var(--success-600)}
+.budget{display:flex;flex-direction:column;gap:6px}
+.budget-row{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;gap:8px}
+.budget-row b{font-size:16px}
+.budget-track{height:8px;border-radius:4px;background:var(--surface-2);overflow:hidden;position:relative}
+.budget-fill{height:100%;border-radius:4px;background:var(--action);transition:width var(--d-slow) var(--ease)}
+.budget.warn .budget-fill{background:var(--warning-500)}
+.budget.over .budget-fill{background:var(--danger-600)}
+.budget.over .budget-row b{color:var(--danger-600)}
+.budget.warn .budget-row b{color:var(--warning-600)}
+@media (max-width:640px){.step .lbl{display:none}.step.cur .lbl{display:inline}}
+
+/* ---------- C2 게이트 차단 블록 ---------- */
+.gate{border-radius:var(--r-lg);padding:18px 20px;display:grid;grid-template-columns:auto 1fr;gap:4px 14px;border:1px solid}
+.gate .gi{grid-row:span 4;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.gate h5{margin:0;font-size:16px;font-weight:700;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.gate .gid{font-family:var(--mono);font-size:11px;font-weight:700;padding:2px 6px;border-radius:4px}
+.gate dl{margin:4px 0 0;display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:14px}
+.gate dt{color:var(--text-3);font-weight:600}
+.gate dd{margin:0;color:var(--text)}
+.gate .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.gate-block{background:var(--danger-50);border-color:color-mix(in srgb,var(--danger-600) 30%,transparent)}
+.gate-block .gi{background:var(--danger-600);color:#fff}
+.gate-block .gid{background:var(--danger-600);color:#fff}
+.gate-review{background:var(--surface-2);border-color:var(--border-strong)}
+.gate-review .gi{background:var(--gray-700);color:#fff}
+.gate-review .gid{background:var(--gray-700);color:#fff}
+.gate-warn{background:var(--warning-50);border-color:color-mix(in srgb,var(--warning-600) 30%,transparent)}
+.gate-warn .gi{background:var(--warning-500);color:#fff}
+.gate-warn .gid{background:var(--warning-600);color:#fff}
+.status-pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;padding:6px 12px;border-radius:var(--r-full);background:var(--surface);border:1px solid var(--border-strong);color:var(--text-2)}
+.pulse{width:8px;height:8px;border-radius:50%;background:var(--warning-500);animation:pulse 1.6s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(240,140,0,.5)}70%{box-shadow:0 0 0 8px rgba(240,140,0,0)}100%{box-shadow:0 0 0 0 rgba(240,140,0,0)}}
+
+/* ---------- C3 코스 카드 + 이동 구간 ---------- */
+.course{display:flex;flex-direction:column}
+.ccard{display:grid;grid-template-columns:44px 1fr;gap:14px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:16px;position:relative;transition:box-shadow var(--d-base),border-color var(--d-base);cursor:pointer;text-align:left;font:inherit;color:inherit;width:100%}
+.ccard:hover{box-shadow:var(--e2)}
+.ccard .ord{width:36px;height:36px;border-radius:50%;background:var(--action);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:15px}
+.ccard .thumb{width:100%;aspect-ratio:16/7;border-radius:var(--r-md);margin-bottom:10px;display:flex;align-items:flex-end;padding:8px;font-size:11px;font-weight:700;color:rgba(255,255,255,.9)}
+.ccard .ttl{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.ccard h6{margin:0;font-size:17px;font-weight:700;line-height:1.35}
+.ccard .cat{font-size:13px;color:var(--text-3);font-weight:500}
+.ccard .tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.ccard .facts{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:14px;color:var(--text-2)}
+.ccard .facts span{display:inline-flex;align-items:center;gap:4px}
+.ccard .facts b{color:var(--text)}
+.ccard .rate{display:inline-flex;align-items:center;gap:3px;font-size:14px;font-weight:700;color:var(--text)}
+.ccard .rate svg{color:#F5B400}
+.ccard .note{margin-top:10px;font-size:13px;padding:8px 10px;border-radius:var(--r-sm);display:flex;gap:6px;align-items:flex-start}
+.ccard.is-weather{border-color:color-mix(in srgb,var(--warning-600) 45%,transparent)}
+.ccard.is-weather .note{background:var(--warning-50);color:var(--warning-600)}
+.ccard.is-reserved .note{background:var(--success-50);color:var(--success-600)}
+.ccard.is-closed{background:var(--surface-2)}
+.ccard.is-closed h6,.ccard.is-closed .facts{text-decoration:line-through;color:var(--text-3)}
+.ccard.is-closed .ord{background:var(--gray-400)}
+.ccard.is-closed .note{background:var(--danger-50);color:var(--danger-600)}
+.ccard.is-selected{border:2px solid var(--action);padding:15px;background:var(--action-soft)}
+.ccard .detail{display:none;margin-top:12px;padding-top:12px;border-top:1px dashed var(--border);font-size:13px;color:var(--text-2)}
+.ccard[aria-expanded="true"] .detail{display:block}
+.leg{display:grid;grid-template-columns:44px 1fr;gap:14px;padding:6px 16px;align-items:center;min-height:52px}
+.leg .rail-v{justify-self:center;width:0;height:100%;min-height:40px;border-left:3px dotted var(--border-strong)}
+.leg.transit .rail-v{border-left:3px solid var(--transit)}
+.leg.walk .rail-v{border-left:3px dotted var(--walk)}
+.leg.car .rail-v{border-left:3px dashed var(--car)}
+.leg .info{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--text-2);font-weight:600;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-full);padding:4px 12px 4px 6px;width:max-content;max-width:100%}
+.leg .mode{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff}
+.leg.transit .mode{background:var(--transit)} .leg.walk .mode{background:var(--walk)} .leg.car .mode{background:var(--car)}
+.leg .mode svg{width:14px;height:14px}
+
+/* Compare (U6) */
+.cmp{display:grid;grid-template-columns:minmax(0,1fr) 40px minmax(0,1fr);gap:0;align-items:stretch}
+.cmp .side{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:16px}
+.cmp .side.after{border:2px solid var(--action);padding:15px}
+.cmp .side h6{margin:0 0 10px;font-size:13px;color:var(--text-3);font-weight:700;letter-spacing:.04em}
+.cmp .arrow{display:flex;align-items:center;justify-content:center;color:var(--text-3)}
+.cmp .row{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px dashed var(--border);font-size:14px}
+.cmp .row:last-child{border:0}
+.cmp .row span:first-child{color:var(--text-3)}
+.delta{font-size:12px;font-weight:800;padding:1px 6px;border-radius:4px;margin-left:6px}
+.delta.up{background:var(--danger-50);color:var(--danger-600)}
+.delta.down{background:var(--success-50);color:var(--success-600)}
+.delta.flat{background:var(--surface-2);color:var(--text-3)}
+.diff-hl{background:linear-gradient(transparent 60%,color-mix(in srgb,var(--accent-500) 28%,transparent) 60%);font-weight:700}
+
+/* Global error bar / toast / skeleton */
+.netbar{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--gray-900);color:#fff;padding:10px 16px;border-radius:var(--r-md);font-size:14px;font-weight:600;flex-wrap:wrap}
+.toast{display:inline-flex;align-items:center;gap:10px;background:var(--gray-900);color:#fff;padding:12px 16px;border-radius:var(--r-md);font-size:14px;box-shadow:var(--e3)}
+.skel{background:linear-gradient(90deg,var(--surface-2) 25%,var(--gray-200) 37%,var(--surface-2) 63%);background-size:400% 100%;animation:sk 1.4s ease infinite;border-radius:var(--r-sm)}
+@keyframes sk{0%{background-position:100% 50%}100%{background-position:0 50%}}
+.ai-loading{display:flex;flex-direction:column;align-items:center;gap:12px;padding:28px;text-align:center}
+.ai-dots{display:flex;gap:6px}
+.ai-dots i{width:10px;height:10px;border-radius:50%;background:var(--action);animation:bob 1s infinite var(--ease)}
+.ai-dots i:nth-child(2){animation-delay:.15s;background:var(--primary-400)}
+.ai-dots i:nth-child(3){animation-delay:.3s;background:var(--accent-500)}
+@keyframes bob{0%,100%{transform:translateY(0);opacity:.6}50%{transform:translateY(-6px);opacity:1}}
+
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0}
+/* ---------- [SD_04 이식] 끝 ---------- */
+
+/* =========================================================
+   [UC03 앱 레이아웃] — SD_04 토큰만 사용 (앱 셸은 UC_02 와 동일)
+   ========================================================= */
+body{min-height:100vh}
+.wrap{max-width:1200px;margin:0 auto;padding:0 var(--s6)}
+.num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+.muted{color:var(--text-3)} .small{font-size:13px}
+h1,h2,h3,h4{margin:0}
+
+/* 상단 앱바 : 좌 브랜드·내비 / 우 테마·로그인 */
+.topbar{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:saturate(1.4) blur(10px);-webkit-backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid var(--border)}
+.topbar .wrap{height:64px;display:flex;align-items:center;gap:var(--s6)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px;letter-spacing:-.02em;color:var(--text);text-decoration:none;flex:none}
+.gnav{display:flex;gap:4px;flex:1;min-width:0}
+.gnav button{border:0;background:none;font:inherit;font-size:15px;font-weight:600;color:var(--text-3);height:40px;padding:0 14px;border-radius:var(--r-sm);cursor:pointer}
+.gnav button:hover{background:var(--surface-2);color:var(--text)}
+.gnav button[aria-current="page"]{color:var(--text);background:var(--surface-2)}
+.hdr-r{display:flex;align-items:center;gap:8px;flex:none}
+.icon-btn{width:44px;height:44px;border-radius:var(--r-md);border:0;background:transparent;color:var(--text-2);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.icon-btn:hover{background:var(--surface-2);color:var(--text)}
+.avatar{width:32px;height:32px;border-radius:50%;background:var(--action);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;flex:none}
+.user-btn{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 10px 0 6px;border-radius:var(--r-full);border:1px solid var(--border);background:var(--surface);font:inherit;font-size:14px;font-weight:700;color:var(--text);cursor:pointer}
+.user-btn:hover{background:var(--surface-2)}
+.menu{position:absolute;right:0;top:calc(100% + 8px);min-width:200px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-md);box-shadow:var(--e3);padding:6px;display:none;z-index:50}
+.menu.open{display:block}
+.menu .who{padding:10px 12px;border-bottom:1px solid var(--border);margin-bottom:4px}
+.menu button{display:flex;width:100%;align-items:center;gap:10px;border:0;background:none;font:inherit;font-size:14px;color:var(--text);padding:10px 12px;border-radius:var(--r-sm);cursor:pointer;text-align:left}
+.menu button:hover{background:var(--surface-2)}
+
+main.app{padding:var(--s8) 0 var(--s16)}
+.view{display:none}
+.view.on{display:block;animation:vin var(--d-base) var(--ease)}
+@keyframes vin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.page-h{display:flex;justify-content:space-between;align-items:flex-end;gap:var(--s4);flex-wrap:wrap;margin:var(--s6) 0 var(--s5)}
+.page-h h1{font-size:24px;line-height:1.35;font-weight:700;letter-spacing:-.025em}
+.back{display:inline-flex;align-items:center;gap:6px;border:0;background:none;font:inherit;font-size:14px;font-weight:600;color:var(--text-3);cursor:pointer;padding:6px 0}
+.back svg{transform:rotate(180deg)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:var(--s6)}
+.card-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:var(--s4)}
+.card-h h2{font-size:17px;font-weight:700;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
+.lnk{border:0;background:none;font:inherit;font-size:14px;font-weight:600;color:var(--action-text);cursor:pointer;padding:6px 4px;display:inline-flex;align-items:center;gap:4px}
+.lnk:hover{text-decoration:underline}
+
+/* ---------- 대시보드 ---------- */
+.dash{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:var(--s5)}
+.dash .full{grid-column:1/-1}
+.hero{position:relative;overflow:hidden;background:linear-gradient(135deg,var(--primary-50),var(--surface) 55%,var(--accent-50));border:1px solid var(--border);border-radius:var(--r-xl);padding:var(--s8)}
+.hero h1{font-size:32px;line-height:1.3;font-weight:800;letter-spacing:-.03em;margin:6px 0 10px}
+.hero p{margin:0;color:var(--text-2);font-size:15px;max-width:520px}
+.hero .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:var(--s6)}
+.hero svg.deco{position:absolute;right:-10px;bottom:-24px;pointer-events:none;opacity:.9}
+.eyebrow{font-size:12px;font-weight:700;color:var(--action-text);letter-spacing:.08em;text-transform:uppercase}
+.wx{display:flex;flex-direction:column;gap:var(--s4)}
+.wx-now{display:flex;align-items:center;gap:var(--s4)}
+.wx-now .big{font-size:28px;font-weight:800;letter-spacing:-.02em}
+.wx-ic{width:52px;height:52px;border-radius:var(--r-md);display:flex;align-items:center;justify-content:center;background:var(--warning-50);color:var(--warning-600)}
+.wx-ic .ic{width:28px;height:28px}
+.hours{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;text-align:center;font-size:12px;color:var(--text-3)}
+.hours div{padding:8px 0;border-radius:var(--r-sm);background:var(--surface-2)}
+.hours div b{display:block;font-size:13px;color:var(--text);margin-top:2px}
+.hours .rain{background:var(--warning-50);color:var(--warning-600)}
+.hours .rain b{color:var(--warning-600)}
+
+.active-course{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:var(--s6);align-items:start}
+.ac-title{font-size:20px;font-weight:700;letter-spacing:-.02em;line-height:1.4}
+.ac-meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.strip{display:flex;align-items:center;gap:0;margin-top:var(--s5);overflow-x:auto;padding-bottom:4px}
+.strip .pt{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:84px;text-align:center;border:0;background:none;font:inherit;cursor:pointer;padding:6px 4px;border-radius:var(--r-md);color:inherit}
+.strip .pt:hover{background:var(--surface-2)}
+.strip .pt .o{width:32px;height:32px;border-radius:50%;background:var(--action);color:#fff;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center}
+.strip .pt.warn .o{background:var(--warning-500)}
+.strip .pt b{font-size:13px;line-height:1.3}
+.strip .pt span{font-size:12px;color:var(--text-3)}
+.strip .ln{flex:1;min-width:20px;height:0;border-top:3px solid var(--transit);margin-bottom:34px}
+.strip .ln.walk{border-top-style:dotted;border-color:var(--walk)}
+.strip .ln.car{border-top-style:dashed;border-color:var(--car)}
+.ac-side{display:flex;flex-direction:column;gap:var(--s4);background:var(--surface-2);border-radius:var(--r-lg);padding:var(--s5)}
+.kv{display:flex;justify-content:space-between;font-size:14px;gap:8px}
+.kv span:first-child{color:var(--text-3)}
+.money{font-size:28px;font-weight:800;letter-spacing:-.02em}
+.money small{font-size:17px;font-weight:600;margin-left:2px}
+
+.tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--s3)}
+.tile{position:relative;display:flex;flex-direction:column;gap:10px;text-align:left;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:var(--s5);font:inherit;color:inherit;cursor:pointer;transition:box-shadow var(--d-base),border-color var(--d-base),transform var(--d-fast)}
+.tile:hover{box-shadow:var(--e2);border-color:var(--border-strong)}
+.tile:active{transform:scale(.99)}
+.tile .ti{width:44px;height:44px;border-radius:var(--r-md);display:flex;align-items:center;justify-content:center}
+.tile b{font-size:16px}
+.tile .d{display:block;font-size:13px;color:var(--text-3);line-height:1.5}
+.tile .st{margin-top:auto}
+.tile.focus{border:2px solid var(--action);padding:calc(var(--s5) - 1px);background:linear-gradient(180deg,var(--action-soft),var(--surface) 70%)}
+.ti.c1{background:var(--primary-50);color:var(--action-text)}
+.ti.c2{background:var(--accent-50);color:var(--danger-600)}
+.ti.c3{background:var(--success-50);color:var(--success-600)}
+.ti.c4{background:var(--warning-50);color:var(--warning-600)}
+.ti.c5{background:var(--indoor-50);color:var(--indoor-600)}
+
+.list{display:flex;flex-direction:column}
+.list .it{display:flex;align-items:center;gap:var(--s3);padding:var(--s3) 0;border-bottom:1px solid var(--border)}
+.list .it:last-child{border-bottom:0}
+.list .th{width:48px;height:48px;border-radius:var(--r-md);flex:none}
+.list .it .grow{flex:1;min-width:0}
+.list .it b{display:block;font-size:15px}
+.lock-ph{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:var(--s6) var(--s4);border:1px dashed var(--border-strong);border-radius:var(--r-md);background:var(--surface-2);min-height:168px}
+.lock-ph .ic{width:28px;height:28px;color:var(--text-3)}
+.pref{display:flex;flex-direction:column;gap:10px}
+.pref .bar{height:8px;border-radius:4px;background:var(--surface-2);overflow:hidden}
+.pref .bar i{display:block;height:100%;background:var(--action);border-radius:4px}
+
+/* ---------- S2 / S3 공통 2단 ---------- */
+.two{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:var(--s6);align-items:start}
+.side-stick{position:sticky;top:88px;display:flex;flex-direction:column;gap:var(--s4)}
+.ccard .chg{position:absolute;bottom:14px;right:14px}
+.ccard .time{font-size:12px;font-weight:700;color:var(--text-3);font-variant-numeric:tabular-nums;margin-bottom:2px;display:block}
+.ccard.is-new{box-shadow:0 0 0 3px var(--primary-100)}
+.course-wrap{display:flex;flex-direction:column}
+.cond-list{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:14px;margin:0}
+.cond-list dt{color:var(--text-3)} .cond-list dd{margin:0;font-weight:600}
+.hist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:0}
+.hist li{display:grid;grid-template-columns:20px 1fr;gap:10px;position:relative;padding-bottom:14px}
+.hist li:not(:last-child)::before{content:"";position:absolute;left:9px;top:20px;bottom:0;border-left:2px solid var(--border)}
+.hist .dot{width:20px;height:20px;border-radius:50%;background:var(--surface-2);border:2px solid var(--border-strong);margin:0}
+.hist li.cur .dot{background:var(--action);border-color:var(--action);box-shadow:0 0 0 4px var(--primary-100)}
+.hist b{font-size:14px} .hist span{font-size:13px;color:var(--text-3);display:block}
+.actbar{display:flex;gap:8px;flex-wrap:wrap}
+.actbar .btn{flex:1}
+
+/* ---------- 장소 선택 칩 · 정보 그리드 (UC_02 S3 와 공유) ---------- */
+.pickrow{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px}
+.pick{flex:none;display:flex;align-items:center;gap:8px;height:48px;padding:0 14px 0 8px;border-radius:var(--r-full);border:1px solid var(--border-strong);background:var(--surface);font:inherit;font-size:14px;font-weight:600;color:var(--text-2);cursor:pointer}
+.pick .o{width:28px;height:28px;border-radius:50%;background:var(--surface-2);color:var(--text-2);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px}
+.pick[aria-checked="true"]{border:2px solid var(--action);padding:0 13px 0 7px;background:var(--action-soft);color:var(--action-text)}
+.pick[aria-checked="true"] .o{background:var(--action);color:#fff}
+.target{display:grid;grid-template-columns:auto 1fr;gap:var(--s4);align-items:center}
+.target .ord{width:44px;height:44px;border-radius:50%;background:var(--gray-400);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:17px}
+.target h3{font-size:17px;font-weight:700}
+.info-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.info-grid div{background:var(--surface-2);border-radius:var(--r-md);padding:10px 12px}
+.info-grid span{display:block;font-size:12px;color:var(--text-3);font-weight:600}
+.info-grid b{font-size:15px}
+.ph-sel{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;color:var(--text-3);padding:var(--s6) var(--s4);font-size:14px}
+.ph-sel .ic{width:28px;height:28px}
+.cmp.stack{grid-template-columns:1fr}
+.cmp.stack .arrow{transform:rotate(90deg);height:32px}
+.result{border:1px solid color-mix(in srgb,var(--success-600) 35%,transparent);background:var(--success-50);border-radius:var(--r-lg);padding:var(--s5);margin-bottom:var(--s5)}
+.result-h{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.result-h h2{font-size:17px;display:flex;gap:8px;align-items:center;color:var(--success-600)}
+.result .cmp{margin-top:var(--s4)}
+
+/* ---------- 모달 · 오버레이 · 토스트 ---------- */
+.scrim{position:fixed;inset:0;background:rgba(14,16,19,.48);display:none;align-items:center;justify-content:center;padding:var(--s4);z-index:80}
+.scrim.open{display:flex;animation:fade var(--d-base) var(--ease)}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.modal{width:100%;max-width:440px;max-height:calc(100vh - 32px);overflow:auto;background:var(--surface);border-radius:var(--r-xl);box-shadow:var(--e3);padding:var(--s8);animation:pop var(--d-slow) var(--ease)}
+.modal.wide{max-width:560px}
+@keyframes pop{from{transform:translateY(12px);opacity:.6}to{transform:none;opacity:1}}
+.modal-h{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:var(--s5)}
+.modal-h h2{font-size:24px;font-weight:700;letter-spacing:-.025em;line-height:1.35}
+.modal form,.modal .stack{display:flex;flex-direction:column;gap:var(--s4)}
+.divider{display:flex;align-items:center;gap:12px;color:var(--text-3);font-size:13px}
+.divider::before,.divider::after{content:"";flex:1;border-top:1px solid var(--border)}
+.notice{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--text-2);background:var(--surface-2);border-radius:var(--r-md);padding:10px 12px}
+.notice .ic{color:var(--text-3)}
+.toasts{position:fixed;left:50%;bottom:var(--s8);transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;align-items:center;z-index:90;pointer-events:none;width:max-content;max-width:calc(100vw - 32px)}
+.toasts .toast{animation:pop var(--d-base) var(--ease);pointer-events:auto}
+.toast .tbtn{border:0;background:none;color:#6EA2FF;font:inherit;font-weight:700;cursor:pointer;padding:0 0 0 6px}
+.loader-card{background:var(--surface);border-radius:var(--r-xl);box-shadow:var(--e3);width:100%;max-width:380px}
+.loader-card ol{list-style:none;margin:0;padding:0 var(--s6) var(--s6);display:flex;flex-direction:column;gap:8px;font-size:14px}
+.loader-card li{display:flex;gap:8px;align-items:center;color:var(--text-3)}
+.loader-card li.done{color:var(--success-600)}
+.loader-card li.now{color:var(--text);font-weight:700}
+.loader-card li .ic{width:16px;height:16px}
+
+/* ---------- 설계 리뷰 도구 (프로토타입 전용 · 제품 UI 아님) ---------- */
+.review-fab{position:fixed;left:var(--s4);bottom:var(--s4);z-index:70;display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 16px;border-radius:var(--r-full);background:var(--gray-900);color:#fff;border:0;font:inherit;font-size:14px;font-weight:700;cursor:pointer;box-shadow:var(--e3)}
+.review{position:fixed;left:var(--s4);bottom:72px;z-index:70;width:320px;max-width:calc(100vw - 32px);max-height:calc(100vh - 100px);overflow:auto;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--e3);padding:var(--s5);display:none}
+.review.open{display:block}
+.review h3{font-size:15px;font-weight:700;margin:0 0 4px}
+.review h4{font-size:12px;font-weight:700;color:var(--text-3);letter-spacing:.06em;margin:var(--s4) 0 var(--s2)}
+.review .row{display:flex;gap:6px;flex-wrap:wrap}
+.review .seg{display:flex;flex-wrap:wrap}
+.review .seg button{height:34px;padding:0 10px;font-size:13px}
+.switch{display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:600;gap:8px}
+.switch input{width:20px;height:20px;accent-color:var(--action)}
+.flow{list-style:none;margin:0;padding:0;font-size:13px;display:flex;flex-direction:column;gap:4px}
+.flow li{display:grid;grid-template-columns:22px 1fr;gap:6px;color:var(--text-2)}
+.flow li b{color:var(--action-text)}
+body.anno [data-anno]{outline:2px dashed var(--accent-500);outline-offset:3px;position:relative}
+body.anno [data-anno]::before{content:attr(data-anno);position:absolute;top:-12px;left:10px;z-index:6;background:var(--gray-900);color:#fff;border-left:3px solid var(--accent-500);font-size:11px;font-weight:700;line-height:1.5;padding:1px 7px;border-radius:4px;white-space:nowrap;pointer-events:none;letter-spacing:0}
+
+/* ---------- 반응형 ---------- */
+@media (max-width:1080px){
+  .tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .active-course{grid-template-columns:minmax(0,1fr)}
+  .two{grid-template-columns:minmax(0,1fr)}
+  .side-stick{position:static}
+}
+@media (max-width:820px){
+  .dash{grid-template-columns:minmax(0,1fr)}
+  .gnav{display:none}
+  .hero{padding:var(--s6)} .hero h1{font-size:26px} .hero svg.deco{display:none}
+}
+@media (max-width:640px){
+  .wrap{padding:0 var(--s4)}
+  main.app{padding-top:var(--s4)}
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .user-btn .nm{display:none}
+  .info-grid{grid-template-columns:repeat(2,1fr)}
+  .modal{padding:var(--s6)}
+  .cmp{grid-template-columns:1fr}.cmp .arrow{transform:rotate(90deg);height:32px}
+  .steps li:has(.cur){flex:none}
+  .review-fab{width:44px;padding:0;justify-content:center;right:var(--s4);left:auto;bottom:96px}
+  .review-fab .lbl{display:none}
+  .review{left:auto;right:var(--s4);bottom:148px}
+  .ccard .chg{position:static;display:block;margin-top:10px}
+  .mobile-cta{position:sticky;bottom:0;z-index:20;background:linear-gradient(transparent,var(--bg) 24%);padding:18px 0 var(--s4);margin:0 calc(-1 * var(--s4));padding-left:var(--s4);padding-right:var(--s4)}
+}
+
+/* ---------- S4 장소 예약 (UC03 전용) ---------- */
+.col{display:flex;flex-direction:column;gap:var(--s4)}
+.place{display:grid;grid-template-columns:88px minmax(0,1fr);gap:var(--s4);align-items:center}
+.place .th{width:88px;height:88px;border-radius:var(--r-md)}
+.place .pn{font-size:20px;font-weight:700;letter-spacing:-.02em;margin:2px 0 0}
+.place .addr{margin-top:8px}
+.place .addr .ic{margin:-2px 2px 0 0}
+.sec{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:var(--s3)}
+.sec-t{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700}
+.sec-t .n{width:22px;height:22px;border-radius:50%;background:var(--action-soft);color:var(--action-text);font-size:12px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
+/* 시간대 슬롯 — 단일선택(radio). 잔여에 따라 정상/few(warning)/full(마감·대기 가능) */
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:var(--s2);padding-top:10px}
+.slot{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:64px;border-radius:var(--r-md);border:1px solid var(--border-strong);background:var(--surface);font:inherit;color:var(--text);cursor:pointer;transition:border-color var(--d-fast),background var(--d-fast)}
+.slot:hover{border-color:var(--gray-400)}
+.slot b{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
+.slot span{font-size:12px;font-weight:600;color:var(--text-3)}
+.slot.few span{color:var(--warning-600)}
+.slot.full{background:var(--surface-2);border-style:dashed}
+.slot.full b{color:var(--text-3)}
+.slot[aria-checked="true"]{border:2px solid var(--action);background:var(--action-soft)}
+.slot[aria-checked="true"] b{color:var(--action-text)}
+.slot .ct{position:absolute;top:-10px;left:50%;transform:translateX(-50%);font-size:11px;font-weight:800;line-height:20px;padding:0 8px;border-radius:var(--r-full);background:var(--action);color:#fff;white-space:nowrap}
+.slots .skel{height:64px;border-radius:var(--r-md)}
+/* 대기 현황 — 예약 플랫폼 실시간(비저장) */
+.live{display:flex;align-items:center;gap:var(--s3);margin-top:var(--s4);padding:8px 6px 8px 14px;border-radius:var(--r-md);background:var(--surface-2)}
+.live .grow{flex:1;min-width:0}
+.live b{display:block;font-size:14px}
+.live-dot{width:10px;height:10px;border-radius:50%;background:var(--success-500);box-shadow:0 0 0 4px var(--success-50);flex:none}
+/* 인원 스테퍼 */
+.party{display:flex;align-items:center;gap:var(--s4);flex-wrap:wrap}
+.stepper{display:inline-flex;align-items:center;height:48px;border:1px solid var(--border-strong);border-radius:var(--r-md);overflow:hidden;background:var(--surface);flex:none}
+.stepper button{width:48px;height:100%;border:0;background:transparent;color:var(--text);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.stepper button:hover{background:var(--surface-2)}
+.stepper button[aria-disabled="true"]{color:var(--text-disabled);cursor:not-allowed;background:transparent}
+.stepper output{min-width:64px;text-align:center;font-size:17px;font-weight:700}
+/* 가능 여부 확인 결과 (기본흐름 2) */
+.check{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;padding:12px 14px;border-radius:var(--r-md)}
+.check.ok{background:var(--success-50);color:var(--success-600)}
+.check.wait{background:var(--surface-2);color:var(--text-2)}
+.spin{width:16px;height:16px;border-radius:50%;border:2px solid var(--border-strong);border-top-color:var(--action);animation:rot .8s linear infinite;flex:none}
+@keyframes rot{to{transform:rotate(360deg)}}
+/* 예약 확인 내역 (기본흐름 4) */
+.ticket{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:var(--s4) 0 0}
+.ticket div{background:var(--surface);border-radius:var(--r-md);padding:10px 12px;min-width:0}
+.ticket dt{font-size:12px;font-weight:600;color:var(--text-3)}
+.ticket dd{margin:2px 0 0;font-size:15px;font-weight:700}
+.result.is-wait{background:var(--primary-50);border-color:color-mix(in srgb,var(--action) 30%,transparent)}
+.result.is-wait .result-h h2{color:var(--action-text)}
+/* 코스 카드의 예약 상태 (course_spot.reservation_status) */
+.ccard.is-waiting .note{background:var(--primary-50);color:var(--action-text)}
+.ccard .cact{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
+.strip .pt.res .o{background:var(--success-600)}
+.strip .pt.wt .o{background:var(--primary-400)}
+.pick .badge{height:22px}
+.list .it{flex-wrap:wrap}
+@media (max-width:640px){
+  .ticket{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .place{grid-template-columns:64px minmax(0,1fr)}
+  .place .th{width:64px;height:64px}
+  .slots{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+</style>
+</head>
+<body>
+<!-- [SD_04 이식] 공용 SVG 아이콘 스프라이트 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3.5L2.8 19.5h18.4L12 3.5z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M12 10v4.2M12 17.2v.1" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-block" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M8 10.5V8a4 4 0 018 0v2.5" fill="none" stroke="currentColor" stroke-width="1.9"/></symbol>
+    <symbol id="i-hourglass" viewBox="0 0 24 24"><path d="M7 3.5h10M7 20.5h10M8 3.5c0 5 8 5 8 8.5s-8 3.5-8 8.5M16 3.5c0 5-8 5-8 8.5s8 3.5 8 8.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-bus" viewBox="0 0 24 24"><rect x="4.5" y="3.5" width="15" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4.5 11h15M8 20.5v-3M16 20.5v-3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="8.5" cy="14.3" r="1" fill="currentColor"/><circle cx="15.5" cy="14.3" r="1" fill="currentColor"/></symbol>
+    <symbol id="i-walk" viewBox="0 0 24 24"><circle cx="13" cy="4.5" r="1.8" fill="currentColor"/><path d="M10 21l2.5-6.5L15 17v4M12.5 14.5l.8-5.2-3.3 1.2-1.5 3.5M13.3 9.3l2.2 2.7 3 .8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-car" viewBox="0 0 24 24"><path d="M4 16.5V12l2-5h12l2 5v4.5M4 16.5h16M6.5 19.5v-3M17.5 19.5v-3M4 12h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-indoor" viewBox="0 0 24 24"><path d="M3.5 11L12 4l8.5 7M6 9.5v10h12v-10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-outdoor" viewBox="0 0 24 24"><path d="M12 3.5l-6 9h3.5L6 18h12l-3.5-5.5H18l-6-9zM12 18v3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+    <symbol id="i-rain" viewBox="0 0 24 24"><path d="M7 15.5a4 4 0 01-.5-8 5.5 5.5 0 0110.6 1.3A3.4 3.4 0 0117 15.5H7z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M8.5 18.5l-1 2M12.5 18.5l-1 2M16.5 18.5l-1 2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+    <symbol id="i-won" viewBox="0 0 24 24"><path d="M4 6l3.5 12L12 8l4.5 10L20 6M3.5 11h17M3.5 14h17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8L12 3.2z" fill="currentColor"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><path d="M6.5 3.5h3l1.5 4.5-2 1.5a11 11 0 005.5 5.5l1.5-2 4.5 1.5v3a2 2 0 01-2 2A16 16 0 014.5 5.5a2 2 0 012-2z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 11-2.2-5.3M19.5 4v4.5H15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-swap" viewBox="0 0 24 24"><path d="M7 4L3.5 7.5 7 11M3.5 7.5h13M17 13l3.5 3.5L17 20M20.5 16.5h-13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0113 0C18.5 15.4 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="12" cy="10" r="2.3" fill="none" stroke="currentColor" stroke-width="1.9"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.3" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M3 19.5c.6-3.4 3-5 6-5s5.4 1.6 6 5M15.5 4.9a3.2 3.2 0 010 6.2M17.5 14.7c1.9.6 3.1 2.2 3.5 4.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3zM18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2z" fill="currentColor"/></symbol>
+    <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M3 3l18 18M8.5 16.5a5 5 0 017 0M5 12.5a10 10 0 015-2.6M14.5 10a10 10 0 014.5 2.5M2 8.8a15 15 0 015.5-3.1M12 5a15 15 0 0110 3.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="12" cy="20" r="1.2" fill="currentColor"/></symbol>
+  </defs>
+</svg>
+<!-- UC02 화면 전용 추가 아이콘 (SD_04 아이콘 규칙: 24 그리드 · stroke 1.9 · round cap) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M4.5 20c1-3.8 4-5.6 7.5-5.6s6.5 1.8 7.5 5.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M14 4.5H7a2 2 0 00-2 2v11a2 2 0 002 2h7M10.5 12h10M17 8.5l3.5 3.5-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="15" cy="7" r="2.2" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="9" cy="17" r="2.2" fill="none" stroke="currentColor" stroke-width="1.9"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 102.2-5.3M4.5 4v4.5H9" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 8v4.2l2.8 1.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.5 14.5A8 8 0 019.5 4.5a8 8 0 1010 10z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 6.5L4.5 11 9 15.5M4.5 11h10a5 5 0 010 10H12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.9"/></symbol>
+  </defs>
+</svg>
+<!-- UC03 화면 전용 추가 아이콘 (SD_04 아이콘 규칙: 24 그리드 · stroke 1.9 · round cap) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  </defs>
+</svg>
+
+<!-- ================= 상단 앱바 (우측 상단 로그인) ================= -->
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="#" data-go="dash" aria-label="하루코스 홈">
+      <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#2B6BF3"/><path d="M7 21c3-7 6-9 9-5s6 2 9-5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="7" cy="21" r="2.6" fill="#FF6B4A"/><circle cx="25" cy="11" r="2.6" fill="#fff"/></svg>
+      하루코스
+    </a>
+    <nav class="gnav" aria-label="주 메뉴">
+      <button type="button" data-go="dash" aria-current="page">홈</button>
+      <button type="button" data-go="course">내 코스</button>
+      <button type="button" data-act="uc" data-uc="UC05">평가</button>
+    </nav>
+    <div class="hdr-r" id="hdrRight" data-anno="로그인 · 우측 상단"></div>
+  </div>
+</header>
+
+<main class="app">
+<div class="wrap">
+
+<!-- ================= V0 대시보드 (초기화면) ================= -->
+<section class="view on" id="v-dash" aria-labelledby="dashTitle"></section>
+
+<!-- ================= S2 코스 결과 (UC03 진입 허브) ================= -->
+<section class="view" id="v-course" aria-labelledby="courseTitle"></section>
+
+<!-- ================= S4 장소 예약 (UC03 본 화면) ================= -->
+<section class="view" id="v-book" aria-labelledby="bookTitle"></section>
+
+</div>
+</main>
+
+<!-- ================= 로그인 모달 (reservation.member_id NOT NULL → 예약은 회원만) ================= -->
+<div class="scrim" id="loginScrim" role="presentation">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+    <div class="modal-h">
+      <div><div class="eyebrow">하루코스</div><h2 id="loginTitle">로그인하고<br>자리를 잡아 두세요</h2></div>
+      <button class="icon-btn" type="button" data-close aria-label="닫기"><svg class="ic"><use href="#i-x"/></svg></button>
+    </div>
+    <form id="loginForm" novalidate>
+      <div class="field"><label for="lgEmail">이메일</label><input class="input" id="lgEmail" type="email" autocomplete="email" placeholder="예: haru@example.com" aria-describedby="lgEmailErr"><span class="err" id="lgEmailErr" hidden></span></div>
+      <div class="field"><label for="lgPw">비밀번호</label><input class="input" id="lgPw" type="password" autocomplete="current-password" placeholder="8자 이상" aria-describedby="lgPwErr"><span class="err" id="lgPwErr" hidden></span></div>
+      <button class="btn btn-primary btn-lg btn-block" type="submit">로그인</button>
+      <div class="divider">또는</div>
+      <button class="btn btn-tertiary btn-block" type="button" data-act="guest">비회원으로 계속</button>
+      <div class="notice"><svg class="ic ic-sm"><use href="#i-cal"/></svg><span>예약 확인과 변경 안내를 받으려면 로그인이 필요해요. 비회원도 코스는 그대로 쓸 수 있어요.</span></div>
+      <div class="small muted" style="text-align:center">처음이세요? <button class="lnk" type="button" data-act="uc" data-uc="signup">회원가입</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- ================= 예약/대기 취소 확인 모달 ================= -->
+<div class="scrim" id="cancelScrim" role="presentation">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="cxTitle">
+    <div class="modal-h">
+      <div><div class="eyebrow" id="cxEyebrow">예약 취소</div><h2 id="cxTitle">예약을 취소할까요?</h2></div>
+      <button class="icon-btn" type="button" data-close aria-label="닫기"><svg class="ic"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="stack">
+      <p id="cxBody" style="margin:0;color:var(--text-2)"></p>
+      <div class="notice"><svg class="ic ic-sm"><use href="#i-warn"/></svg><span>취소하면 이 자리는 다른 사람에게 넘어가요. 코스는 그대로 남고 이 장소는 ‘예약 없음’이 돼요.</span></div>
+      <div class="actbar"><button class="btn btn-tertiary" type="button" data-close>유지하기</button><button class="btn btn-danger" type="button" id="cxGo">예약 취소</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 예약 처리 오버레이 (기본흐름 3) ================= -->
+<div class="scrim" id="loadScrim" role="presentation">
+  <div class="loader-card" role="dialog" aria-modal="true" aria-labelledby="ldTitle" aria-live="polite">
+    <div class="ai-loading"><div class="ai-dots"><i></i><i></i><i></i></div><b id="ldTitle">예약을 진행하고 있어요</b><span class="small muted" id="ldSub"></span></div>
+    <ol id="ldSteps"></ol>
+  </div>
+</div>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<!-- ================= 설계 리뷰 도구 (프로토타입 전용) ================= -->
+<button class="review-fab" type="button" id="reviewFab" aria-expanded="false" aria-controls="reviewPanel" aria-label="설계 리뷰"><svg class="ic ic-sm"><use href="#i-eye"/></svg><span class="lbl">설계 리뷰</span></button>
+<aside class="review" id="reviewPanel" aria-label="설계 리뷰 도구">
+  <h3>UC03 코스내장소예약 · 화면설계</h3>
+  <div class="small muted">SD_02 S2·S4 · SD_04 C1·C2·C3 · 프로토타입 전용 패널</div>
+  <h4>화면 바로가기</h4>
+  <div class="row"><button class="btn btn-tertiary btn-sm" type="button" data-go="dash">대시보드</button><button class="btn btn-tertiary btn-sm" type="button" data-go="course">S2 코스</button><button class="btn btn-tertiary btn-sm" type="button" data-go="book">S4 장소 예약</button></div>
+  <h4>시나리오</h4>
+  <div class="seg" role="radiogroup" aria-label="시나리오" id="scnSeg">
+    <button type="button" role="radio" aria-checked="true" data-scn="normal">정상</button>
+    <button type="button" role="radio" aria-checked="false" data-scn="a1">A1 만석</button>
+    <button type="button" role="radio" aria-checked="false" data-scn="g2">E1 · G2 연동 실패</button>
+  </div>
+  <h4>표시</h4>
+  <label class="switch">설계 주석 (UC 흐름 번호) <input type="checkbox" id="annoChk"></label>
+  <label class="switch" style="margin-top:8px">로그인 상태 <input type="checkbox" id="authChk"></label>
+  <h4>기본흐름 사상</h4>
+  <ol class="flow">
+    <li><b>1</b>예약 가능 장소 선택 → 시간대 · 대기 현황 표시</li>
+    <li><b>2</b>시간 · 인원 입력 → 플랫폼 가능 여부 조회</li>
+    <li><b>3</b>예약 확정 → 플랫폼 등록 · 확정 결과 수신</li>
+    <li><b>4</b>S2 복귀 · 코스에 예약 상태 반영 · 확인 내역</li>
+    <li><b>A1</b>만석 → 대기 등록 · 코스에 ‘대기 중’</li>
+    <li><b>E1</b>G2 연동 실패 → 예약 확정 비활성 · 전화 예약</li>
+  </ol>
+  <h4>데이터 바인딩 (SD_03)</h4>
+  <ol class="flow">
+    <li><b>·</b>reservation.reserved_time · party_size · status</li>
+    <li><b>·</b>external_booking_id → 예약번호</li>
+    <li><b>·</b>course_spot.reservation_status → 카드 상태</li>
+    <li><b>·</b>대기 현황 = 플랫폼 실시간 (저장 안 함)</li>
+    <li><b>·</b>BR-BOOK-01 수수료 = 서버 산정 · 화면 비노출</li>
+  </ol>
+</aside>
+
+<script>
+(function(){
+'use strict';
+/* =========================================================
+   데이터 — UC_02 와 같은 코스(2인 · 145,000원 / 150,000원)
+   시작 12:00 : SD_02 §7-1 와이어프레임 "AA한정식 · 예약 시간 12:00" 과 정합
+   ========================================================= */
+var COLORS={'한식':'#D9A273,#8A4B2A','카페':'#C9B79C,#6F5B3E','관광':'#8FD3A8,#2E7D5B','체험':'#F2B8A0,#B5523A','양식':'#E8C07A,#9A5B1E'};
+function grad(cat){var c=(COLORS[cat]||'#C8CDD6,#7A828E').split(',');return 'linear-gradient(135deg,'+c[0]+','+c[1]+')'}
+
+var START=720;
+var BASE_SPOTS=[
+  {id:'AA',name:'AA한정식',cat:'한식',io:'in',stay:60,cost:30000,rate:4.3,book:true,addr:'서울 강남구 ***로 **',open:'11:00–21:00',park:'주차 가능',review:'정갈한 반찬, 조용한 분위기 (리뷰 128)'},
+  {id:'BB',name:'BB카페',cat:'카페',io:'in',stay:40,cost:16000,rate:4.6,addr:'서울 강남구 ***길 **',open:'09:00–22:00',park:'주차 불가',review:'창가 자리가 좋아요 (리뷰 342)'},
+  {id:'CC',name:'CC공원',cat:'관광',io:'out',stay:90,cost:0,rate:4.4,rain:true,addr:'서울 강남구 ***동',open:'상시 개방',park:'주차 가능',review:'산책로 2.1km, 단풍이 예뻐요 (리뷰 87)'},
+  {id:'FF',name:'FF공방',cat:'체험',io:'in',stay:90,cost:60000,rate:4.7,book:true,addr:'서울 강남구 ***로 **',open:'10:00–20:00',park:'주차 불가',review:'커플 원데이 클래스 (리뷰 54)'},
+  {id:'GG',name:'GG비스트로',cat:'양식',io:'in',stay:90,cost:39000,rate:4.5,book:true,addr:'서울 강남구 ***길 **',open:'17:00–23:00',park:'발렛 가능',review:'저녁 코스가 알차요 (리뷰 210)'}
+];
+var BASE_LEGS=[{m:'transit',min:15,d:2300},{m:'walk',min:5,d:300},{m:'transit',min:20,d:3100},{m:'walk',min:15,d:1100}];
+// 예약 플랫폼 응답(모의) : 대기 현황(외부 실시간·비저장) + 슬롯별 남은 자리. remain 은 OFFS 순서
+var OFFS=[-60,-30,0,30,60,90];
+var BOOK={
+  AA:{phone:'02-***-****',wait:{teams:3,min:20},remain:[3,2,2,0,1,4],unit:'1인 15,000원'},
+  FF:{phone:'02-***-****',wait:{teams:0,min:0},remain:[2,1,1,0,2,3],unit:'1인 30,000원 · 재료비 포함'},
+  GG:{phone:'02-***-****',wait:{teams:5,min:35},remain:[2,3,2,1,0,2],unit:'1인 19,500원'}
+};
+var VISIT='10.18 (일)';
+
+var S={
+  view:'dash', user:null, scn:'normal',
+  budget:150000, spots:BASE_SPOTS.map(function(s){var o=clone(s);o.res={status:'none'};return o}), legs:clone(BASE_LEGS),
+  target:0, slot:null, party:2, phase:'loading', tok:0,
+  lastRes:null, confirmed:false, pending:null, cancelIdx:-1, checkedAt:0
+};
+function clone(o){return JSON.parse(JSON.stringify(o))}
+function stamp(off){var d=new Date(Date.now()+(off||0)*60000);return (d.getMonth()+1)+'.'+(d.getDate()<10?'0':'')+d.getDate()+' '+(d.getHours()<10?'0':'')+d.getHours()+':'+(d.getMinutes()<10?'0':'')+d.getMinutes()}
+
+/* ---------- 포맷 (SD_04 숫자 표기 규칙) ---------- */
+function won(n){return n===0?'무료':n.toLocaleString('ko-KR')+'원'}
+function wonRaw(n){return n.toLocaleString('ko-KR')+'원'}
+function dur(m){if(m<60)return m+'분';var h=Math.floor(m/60),r=m%60;return h+'시간'+(r?' '+r+'분':'')}
+function dist(d){return d<1000?d+'m':(d/1000).toFixed(1)+'km'}
+function hm(min){var h=Math.floor(min/60),m=min%60;return (h<10?'0':'')+h+':'+(m<10?'0':'')+m}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+var MODE={transit:{ic:'i-bus',t:'대중교통'},walk:{ic:'i-walk',t:'도보'},car:{ic:'i-car',t:'자동차'}};
+function icon(id,cls){return '<svg class="ic'+(cls?' '+cls:'')+'" aria-hidden="true"><use href="#'+id+'"/></svg>'}
+
+/* ---------- 계산 ---------- */
+function totals(spots,legs){
+  var cost=0,stay=0,move=0,t=START,times=[];
+  spots.forEach(function(s,i){times.push(t);cost+=s.cost;stay+=s.stay;t+=s.stay;if(legs[i]){move+=legs[i].min;t+=legs[i].min}});
+  return {cost:cost,stay:stay,move:move,start:START,end:t,times:times};
+}
+function budgetState(used,budget){var r=used/budget;return r>1?'over':(r>=.9?'warn':'')}
+function bookIdx(){var a=[];S.spots.forEach(function(s,i){if(s.book)a.push(i)});return a}
+function cnt(st){return S.spots.filter(function(s){return s.book&&s.res.status===st}).length}
+function parseOpen(s){var m=/(\d\d):(\d\d)–(\d\d):(\d\d)/.exec(s||'');return m?[+m[1]*60+ +m[2],+m[3]*60+ +m[4]]:null}
+// 기본흐름 1 : 코스 도착 시각을 30분 단위로 맞춘 슬롯을 중심으로 영업시간 안의 시간대를 보여 준다
+function slotsFor(i){
+  var s=S.spots[i],bk=BOOK[s.id],ct=totals(S.spots,S.legs).times[i],base=Math.round(ct/30)*30,oc=parseOpen(s.open),list=[];
+  OFFS.forEach(function(o,k){
+    var tm=base+o;if(oc&&(tm<oc[0]||tm>oc[1]-s.stay))return;
+    var r=bk.remain[k];if(o===0)r=S.scn==='a1'?0:Math.max(r,1);
+    list.push({tm:tm,remain:r,course:o===0});
+  });
+  return {list:list,ct:ct,base:base};
+}
+function curSlot(){if(S.slot==null)return null;return slotsFor(S.target).list.filter(function(x){return x.tm===S.slot})[0]||null}
+
+/* =========================================================
+   공통 컴포넌트 렌더 — C1 진행 레일 (SD_04 §C1 마크업 그대로)
+   ========================================================= */
+var STEPS=['조건입력','코스확인','수정/예약','이용','평가'];
+function rail(cur){
+  var tot=totals(S.spots,S.legs),used=tot.cost,rest=S.budget-used,st=budgetState(used,S.budget);
+  var h='<div class="rail" data-anno="C1 진행 레일 · U2 예산 상시"><div class="rail-top"><span class="rail-id">코스 #C-001</span><span class="small muted">'+(S.user?'자동 저장됨':'비회원 · 이 기기에만 저장')+'</span></div>';
+  h+='<ol class="steps" aria-label="진행 단계">';
+  STEPS.forEach(function(l,i){
+    var n=i+1,last=i===STEPS.length-1;
+    if(n<cur){h+='<li><button class="step done" type="button" data-step="'+n+'"><span class="n">'+icon('i-check','ic-sm')+'</span><span class="lbl">'+l+'</span></button>'+(last?'':'<span class="ln done"></span>')+'</li>'}
+    else if(n===cur){h+='<li><span class="step cur" aria-current="step"><span class="n">'+n+'</span><span class="lbl">'+l+'</span></span>'+(last?'':'<span class="ln"></span>')+'</li>'}
+    else{h+='<li><span class="step" aria-disabled="true"><span class="n">'+n+'</span><span class="lbl">'+l+'</span></span>'+(last?'':'<span class="ln"></span>')+'</li>'}
+  });
+  h+='</ol><div class="budget '+st+'" role="group" aria-label="예산"><div class="budget-row"><span class="muted">남은 예산</span><span><b class="num">'+(rest>=0?wonRaw(rest):icon('i-warn','ic-sm')+' '+wonRaw(-rest)+' 초과')+'</b> <span class="muted num">· '+wonRaw(used)+' / '+wonRaw(S.budget)+'</span></span></div>';
+  h+='<div class="budget-track" role="progressbar" aria-valuemin="0" aria-valuemax="'+S.budget+'" aria-valuenow="'+used+'" aria-label="예산 사용률"><div class="budget-fill" style="width:'+Math.min(used/S.budget*100,100).toFixed(1)+'%"></div></div></div></div>';
+  return h;
+}
+
+/* ---------- C3 코스 카드 + 이동 구간 (예약 상태 반영) ---------- */
+function leg(l){var m=MODE[l.m];return '<div class="leg '+l.m+'"><span class="rail-v"></span><span class="info"><span class="mode"><svg aria-hidden="true"><use href="#'+m.ic+'"/></svg></span>'+m.t+' '+dur(l.min)+' · '+dist(l.d)+'</span></div>'}
+function resBadge(r){
+  if(r.status==='reserved')return '<span class="badge b-success">'+icon('i-check')+'예약 확정</span>';
+  if(r.status==='waiting')return '<span class="badge b-info">'+icon('i-hourglass')+'대기 '+r.order+'번째</span>';
+  return '<span class="badge b-info">'+icon('i-cal')+'예약 가능</span>';
+}
+function ccard(s,i,time,opts){
+  opts=opts||{};
+  var r=s.res||{status:'none'};
+  var cls='ccard'+(s.rain?' is-weather':'')+(r.status==='reserved'?' is-reserved':'')+(r.status==='waiting'?' is-waiting':'');
+  var h='<div class="'+cls+'" role="button" tabindex="0" aria-expanded="false" data-card="'+i+'">';
+  h+='<span class="ord">'+(i+1)+'</span><span>';
+  h+='<span class="time">'+hm(time)+' – '+hm(time+s.stay)+'</span>';
+  h+='<span class="ttl"><span><h6>'+esc(s.name)+'</h6><span class="cat">'+s.cat+'</span></span><span class="rate">'+icon('i-star','ic-sm')+s.rate.toFixed(1)+'</span></span>';
+  h+='<span class="tags">'+(s.io==='in'?'<span class="badge b-indoor">'+icon('i-indoor')+'실내</span>':'<span class="badge b-outdoor">'+icon('i-outdoor')+'실외</span>');
+  if(s.rain)h+='<span class="badge b-warning">'+icon('i-rain')+'14시 비</span>';
+  if(s.book)h+=resBadge(r);
+  h+='</span><span class="facts"><span>'+icon('i-clock','ic-sm')+'체류 <b>'+dur(s.stay)+'</b></span><span>'+icon('i-won','ic-sm')+'<b class="num">'+won(s.cost)+'</b></span></span>';
+  if(r.status==='reserved')h+='<span class="note">'+icon('i-check','ic-sm')+hm(r.time)+' 예약 · '+r.party+'명 · 예약번호 '+r.no+'</span>';
+  else if(r.status==='waiting')h+='<span class="note">'+icon('i-hourglass','ic-sm')+hm(r.time)+' 대기 중 · '+r.party+'명 · 자리가 나면 예약으로 바뀌어요</span>';
+  if(s.rain)h+='<span class="note">'+icon('i-warn','ic-sm')+'비 소식이 있어요. 실내 장소로 바꿀 수 있어요.</span>';
+  h+='<span class="detail">'+esc(s.addr||'서울 강남구')+' · '+(s.park||'주차 정보 없음')+' · 영업 '+(s.open||'-')+(s.review?' · "'+esc(s.review)+'"':'')+'</span>';
+  if(opts.book&&s.book){
+    h+='<span class="cact">'+(r.status==='none'
+      ?'<button class="btn btn-secondary btn-sm" type="button" data-book="'+i+'" aria-label="'+(i+1)+'번 '+esc(s.name)+' 예약하기">'+icon('i-cal','ic-sm')+'예약하기</button>'
+      :'<button class="btn btn-ghost btn-sm" type="button" data-book="'+i+'" aria-label="'+(i+1)+'번 '+esc(s.name)+' 예약 내역 보기">예약 내역</button>')+'</span>';
+  }
+  h+='</span></div>';
+  return h;
+}
+function course(spots,legs,opts){
+  var tot=totals(spots,legs),h='<div class="course course-wrap" aria-label="코스 타임라인">';
+  spots.forEach(function(s,i){h+=ccard(s,i,tot.times[i],opts);if(legs[i])h+=leg(legs[i])});
+  return h+'</div>';
+}
+// 예약 현황 한 줄 (대시보드·S2 공용)
+function resRow(i,tot){
+  var s=S.spots[i],r=s.res,b='';
+  if(r.status==='reserved')b='<span class="badge b-success">'+icon('i-check')+hm(r.time)+' 확정</span>';
+  if(r.status==='waiting')b='<span class="badge b-info">'+icon('i-hourglass')+'대기 '+r.order+'번째</span>';
+  var act=r.status==='none'?'<button class="btn btn-secondary btn-sm" type="button" data-book="'+i+'">예약하기</button>':'<button class="btn btn-ghost btn-sm" type="button" data-book="'+i+'">보기</button>';
+  return '<div class="it"><span class="th" style="background:'+grad(s.cat)+'"></span><span class="grow"><b>'+esc(s.name)+'</b><span class="small muted">'+(i+1)+'번 · 코스 '+hm(tot.times[i])+' · '+s.cat+'</span></span>'+b+act+'</div>';
+}
+// 예약 확인 내역 (기본흐름 4 · reservation 컬럼)
+function ticket(r){
+  return '<dl class="ticket"><div><dt>예약번호</dt><dd class="mono">'+r.no+'</dd></div><div><dt>일시</dt><dd class="num">'+VISIT+' '+hm(r.time)+'</dd></div><div><dt>인원</dt><dd class="num">'+r.party+'명</dd></div><div><dt>상태</dt><dd>'+(r.status==='waiting'?'<span class="badge b-info">'+icon('i-hourglass')+'대기 중</span>':'<span class="badge b-success">'+icon('i-check')+'확정</span>')+'</dd></div></dl>';
+}
+
+/* =========================================================
+   V0 대시보드
+   ========================================================= */
+function renderDash(){
+  var u=S.user,tot=totals(S.spots,S.legs),rest=S.budget-tot.cost,st=budgetState(tot.cost,S.budget),bi=bookIdx();
+  var nRes=cnt('reserved'),nWait=cnt('waiting'),nLeft=bi.length-nRes-nWait;
+  var h='<div class="dash">';
+  // 히어로
+  h+='<div class="hero" data-anno="대시보드 · 초기화면 · UC03 진입">';
+  h+='<div class="eyebrow">10월 17일 토요일</div>';
+  h+='<h1 id="dashTitle">'+(u?esc(u.name)+'님, ':'')+'내일 코스,<br>자리부터 잡아 둘까요?</h1>';
+  h+='<p>'+(nLeft?'코스 안에서 예약할 수 있는 '+nLeft+'곳을 코스 시간에 맞춰 바로 잡을 수 있어요. 자리가 없으면 대기를 걸어 두고, 예약이 안 되면 매장 전화번호를 알려 드려요.':'예약할 수 있는 장소를 모두 챙겼어요. 이제 코스를 확정하고 하루를 시작해요.')+'</p>';
+  h+='<div class="acts">'+(nLeft?'<button class="btn btn-primary" type="button" data-book="">'+icon('i-cal','ic-sm')+'예약하러 가기</button>':'<button class="btn btn-primary" type="button" data-go="course">'+icon('i-check','ic-sm')+'코스 확인하기</button>')+'<button class="btn btn-tertiary" type="button" data-go="course">코스 보기</button></div>';
+  h+='<svg class="deco" width="260" height="170" viewBox="0 0 300 200" aria-hidden="true"><path d="M20 170 C 80 40, 140 200, 190 90 S 270 60, 285 30" fill="none" stroke="#2B6BF3" stroke-width="4" stroke-dasharray="2 10" stroke-linecap="round"/><circle cx="20" cy="170" r="12" fill="#FF6B4A"/><circle cx="110" cy="112" r="10" fill="#2B6BF3"/><circle cx="190" cy="90" r="10" fill="#2B6BF3"/><circle cx="285" cy="30" r="12" fill="#1A1D23"/></svg>';
+  h+='</div>';
+  // 예약 현황
+  h+='<div class="card" data-anno="UC03 진입점 · 코스 내 예약 상태">';
+  h+='<div class="card-h"><h2>'+icon('i-cal','ic-sm')+'예약 현황</h2><span class="badge '+(nLeft?'b-neutral':'b-success')+'">'+(nRes+nWait)+' / '+bi.length+'곳</span></div>';
+  h+='<div class="list">';bi.forEach(function(i){h+=resRow(i,tot)});h+='</div>';
+  h+='<div class="notice" style="margin-top:12px">'+icon('i-check','ic-sm')+'<span>예약하지 않아도 코스는 그대로 쓸 수 있어요.</span></div></div>';
+  // 진행 중 코스
+  h+='<div class="card full" data-anno="진행 중 코스 · 예약 상태 반영">';
+  h+='<div class="card-h"><h2>진행 중인 코스 '+(S.confirmed?'<span class="badge b-success">'+icon('i-check')+'확정</span>':'<span class="badge b-neutral">확정 전</span>')+'</h2><button class="lnk" type="button" data-go="course">자세히 보기 '+icon('i-arrow','ic-sm')+'</button></div>';
+  h+='<div class="active-course"><div>';
+  h+='<div class="ac-title">강남에서 보내는 로맨틱한 하루</div>';
+  h+='<div class="ac-meta"><span class="badge b-neutral">'+icon('i-cal')+VISIT+'</span><span class="badge b-neutral">'+icon('i-clock')+hm(tot.start)+'–'+hm(tot.end)+'</span><span class="badge b-neutral">'+icon('i-users')+'연인 · 2명</span><span class="badge b-neutral">'+icon('i-bus')+'대중교통</span></div>';
+  h+='<div class="strip" aria-label="코스 요약">';
+  S.spots.forEach(function(s,i){
+    var rs=s.res.status,cls=rs==='reserved'?' res':(rs==='waiting'?' wt':'');
+    var sub=rs==='reserved'?'예약 '+hm(s.res.time):(rs==='waiting'?'대기 중':(s.book?'예약 가능':hm(tot.times[i])));
+    h+='<button class="pt'+cls+'" type="button" '+(s.book?'data-book="'+i+'" title="'+esc(s.name)+' 예약"':'data-go="course"')+'><span class="o">'+(rs==='reserved'?icon('i-check','ic-sm'):(i+1))+'</span><b>'+esc(s.name)+'</b><span>'+sub+'</span></button>';
+    if(S.legs[i])h+='<span class="ln '+S.legs[i].m+'" aria-hidden="true"></span>';
+  });
+  h+='</div><div class="small muted" style="margin-top:6px">예약 가능한 장소를 누르면 바로 예약할 수 있어요</div></div>';
+  h+='<div class="ac-side"><div><div class="small muted">예상 총 비용</div><div class="money num">'+tot.cost.toLocaleString('ko-KR')+'<small>원</small> <span style="font-size:15px;font-weight:500;color:var(--text-3)">/ '+wonRaw(S.budget)+'</span></div></div>';
+  h+='<div class="budget '+st+'"><div class="budget-row"><span class="muted">남은 예산</span><b class="num">'+(rest>=0?wonRaw(rest):wonRaw(-rest)+' 초과')+'</b></div><div class="budget-track" role="progressbar" aria-valuemin="0" aria-valuemax="'+S.budget+'" aria-valuenow="'+tot.cost+'" aria-label="예산 사용률"><div class="budget-fill" style="width:'+Math.min(tot.cost/S.budget*100,100).toFixed(1)+'%"></div></div></div>';
+  h+='<div class="kv"><span>예약</span><span>확정 '+nRes+'곳 · 대기 '+nWait+'곳</span></div><div class="kv"><span>남은 예약 가능</span><span>'+nLeft+'곳</span></div>';
+  h+='<div class="actbar">'+(nLeft?'<button class="btn btn-primary btn-sm" type="button" data-book="">'+icon('i-cal','ic-sm')+'장소 예약</button>':'')+'<button class="btn btn-tertiary btn-sm" type="button" data-go="course">코스 보기</button></div>';
+  h+='</div></div></div>';
+  // 주요 기능 타일
+  h+='<div class="full" data-anno="주요 기능 · UC01~UC05"><div class="card-h" style="margin-bottom:12px"><h2>주요 기능</h2></div><div class="tiles">';
+  h+=tile('UC01','c1','i-sparkle','맞춤 코스 만들기','지역·예산·취향을 넣으면 AI가 하루를 짜 줘요','<span class="badge b-neutral">새 코스</span>');
+  h+=tile('UC02','c2','i-swap','코스 수정','장소 하나만, 또는 조건 전체를 바꿔요','<span class="badge b-neutral">v1</span>');
+  h+=tile('UC03','c3','i-cal','장소 예약','예약 가능한 장소를 바로 잡아요',nLeft?'<span class="badge b-success">예약 가능 '+nLeft+'곳</span>':'<span class="badge b-success">'+icon('i-check')+'모두 챙김</span>',true);
+  h+=tile('UC04','c4','i-refresh','실시간 일정 조정','날씨·휴무가 바뀌면 대체 코스를 알려 줘요','<span class="badge b-warning">'+icon('i-rain')+'알림 1건</span>');
+  h+=tile('UC05','c5','i-star','이용 후 평가','다녀온 코스를 평가하면 추천이 정확해져요',u?'<span class="badge b-warning">평가 대기 1건</span>':'<span class="badge b-neutral">'+icon('i-lock')+'로그인 필요</span>');
+  h+='</div></div></div>';
+  document.getElementById('v-dash').innerHTML=h;
+}
+function tile(uc,c,ic,t,d,st,focus){return '<button class="tile'+(focus?' focus':'')+'" type="button" '+(uc==='UC03'?'data-book=""':'data-act="uc" data-uc="'+uc+'"')+'><span class="ti '+c+'">'+icon(ic)+'</span><b>'+t+'</b><span class="d">'+d+'</span><span class="st">'+st+'</span></button>'}
+
+/* =========================================================
+   S2 코스 결과 (UC03 진입 허브 · 기본흐름 4 반영 결과)
+   ========================================================= */
+function renderCourse(){
+  var tot=totals(S.spots,S.legs),bi=bookIdx(),left=bi.filter(function(i){return S.spots[i].res.status==='none'}).length;
+  var h='<button class="back" type="button" data-go="dash">'+icon('i-arrow','ic-sm')+'홈</button>';
+  h+=rail(S.confirmed?4:2);
+  h+='<div class="page-h"><div><h1 id="courseTitle">강남에서 보내는 로맨틱한 하루</h1><div class="small muted">'+S.spots.length+'곳 · '+VISIT+' '+hm(tot.start)+'–'+hm(tot.end)+' · 이동 '+dur(tot.move)+'</div></div></div>';
+  // 예약 결과 배너 (기본흐름 4 · A1)
+  if(S.lastRes){
+    var t=S.lastRes.t,s=S.spots[t],r=s.res,w=r.status==='waiting';
+    if(r.status!=='none'){
+      h+='<div class="result'+(w?' is-wait':'')+'" role="status" data-anno="'+(w?'A1 · 대기 등록 → 코스에 ‘대기 중’':'기본흐름 4 · 예약 확인 내역 · 코스 반영')+'"><div class="result-h"><div><h2>'+icon(w?'i-hourglass':'i-check')+esc(s.name)+(w?' 대기를 등록했어요':' 예약을 확정했어요')+'</h2><div class="small" style="color:var(--text-2);margin-top:4px">'+(w?'자리가 나면 예약으로 바뀌고 코스에 바로 반영돼요.':'코스 '+(t+1)+'번 장소에 예약을 반영했어요. 방문 시간에 맞춰 코스가 이어져요.')+'</div></div>';
+      h+='<button class="btn btn-ghost btn-sm" type="button" data-act="hideRes" aria-label="예약 결과 닫기">'+icon('i-x','ic-sm')+'</button></div>'+ticket(r)+'</div>';
+    }
+  }
+  h+='<div class="two"><div>';
+  h+='<div data-anno="C3 코스 카드 · 기본흐름 1 예약 가능 장소 선택">'+course(S.spots,S.legs,{book:!S.confirmed})+'</div>';
+  h+='</div><aside class="side-stick">';
+  h+='<div class="card" data-anno="사후조건 1 · 코스에 예약 상태 반영"><div class="card-h"><h2>'+icon('i-cal','ic-sm')+'예약 현황</h2><span class="badge '+(left?'b-neutral':'b-success')+'">'+(bi.length-left)+' / '+bi.length+'곳</span></div><div class="list">';
+  bi.forEach(function(i){h+=resRow(i,tot)});
+  h+='</div><div class="notice" style="margin-top:12px">'+icon('i-check','ic-sm')+'<span>예약은 선택이에요. 예약하지 않아도 코스를 확정할 수 있어요.</span></div></div>';
+  h+='<div class="card"><div class="card-h"><h2>비용 · 시간</h2></div>';
+  h+='<div class="money num">'+tot.cost.toLocaleString('ko-KR')+'<small>원</small> <span style="font-size:15px;font-weight:500;color:var(--text-3)">/ '+wonRaw(S.budget)+'</span></div>';
+  h+='<div style="display:flex;flex-direction:column;gap:8px;margin-top:12px"><div class="kv"><span>체류</span><span class="num">'+dur(tot.stay)+'</span></div><div class="kv"><span>이동</span><span class="num">'+dur(tot.move)+'</span></div><div class="kv"><span>시간</span><span class="num">'+hm(tot.start)+'–'+hm(tot.end)+'</span></div></div></div>';
+  h+='</aside></div>';
+  // 하단 행동 (S2 → S3 / S4 / 확정) — SD_02 §6 하단 버튼
+  h+='<div class="mobile-cta" style="margin-top:var(--s6)"><div class="actbar">';
+  if(!S.confirmed){
+    h+='<button class="btn btn-tertiary" type="button" data-act="uc" data-uc="UC02">'+icon('i-swap','ic-sm')+'장소 변경</button><button class="btn btn-secondary" type="button" data-book="">'+icon('i-cal','ic-sm')+'장소 예약</button><button class="btn btn-primary" type="button" data-act="confirm" style="flex:2">코스 확정</button>';
+  }else{
+    h+='<button class="btn btn-tertiary" type="button" data-act="unconfirm">확정 취소</button><button class="btn btn-primary" type="button" data-go="dash" style="flex:2">홈으로</button>';
+  }
+  h+='</div></div>';
+  document.getElementById('v-course').innerHTML=h;
+}
+
+/* =========================================================
+   S4 장소 예약 (UC03 기본흐름 1~3, A1, E1/G2)
+   ========================================================= */
+function renderBook(){
+  var t=S.target,s=S.spots[t],bk=BOOK[s.id],r=s.res,sf=slotsFor(t),bi=bookIdx();
+  var h='<button class="back" type="button" data-go="course">'+icon('i-arrow','ic-sm')+'코스로 돌아가기</button>';
+  h+=rail(3);
+  h+='<div class="page-h"><div><h1 id="bookTitle">코스 시간에 맞춰 자리를 잡아 둘까요?</h1><div class="small muted">코스 '+S.spots.length+'곳 중 예약할 수 있는 곳은 '+bi.length+'곳이에요</div></div></div>';
+  // 기본흐름 1 : 예약 가능 장소 선택
+  h+='<div class="pickrow" role="radiogroup" aria-label="예약할 장소" data-anno="기본흐름 1 · 예약 가능 장소 선택">';
+  bi.forEach(function(i){
+    var x=S.spots[i],st=x.res.status;
+    h+='<button class="pick" type="button" role="radio" aria-checked="'+(i===t)+'" data-target="'+i+'"><span class="o">'+(i+1)+'</span>'+esc(x.name)+(st==='reserved'?'<span class="badge b-success">'+icon('i-check')+'예약됨</span>':(st==='waiting'?'<span class="badge b-info">'+icon('i-hourglass')+'대기</span>':''))+'</button>';
+  });
+  h+='</div>';
+  h+='<div class="two" style="margin-top:var(--s4)"><div class="col">';
+  // 예약 장소 정보
+  h+='<div class="card place" data-anno="기본흐름 1 · 예약 장소 정보"><span class="th" style="background:'+grad(s.cat)+'"></span><div>';
+  h+='<div class="small muted" style="font-weight:600">코스 '+(t+1)+'번 장소 · '+hm(sf.ct)+' 도착 예정</div>';
+  h+='<h2 class="pn">'+esc(s.name)+' <span class="small muted" style="font-weight:500">'+s.cat+'</span></h2>';
+  h+='<div class="ac-meta"><span class="badge b-neutral">'+icon('i-star')+s.rate.toFixed(1)+'</span>'+(s.io==='in'?'<span class="badge b-indoor">'+icon('i-indoor')+'실내</span>':'<span class="badge b-outdoor">'+icon('i-outdoor')+'실외</span>')+'<span class="badge b-info">'+icon('i-cal')+'예약 플랫폼 연동</span></div>';
+  h+='<div class="addr small muted">'+icon('i-pin','ic-sm')+esc(s.addr)+' · 영업 '+s.open+' · '+bk.unit+'</div>';
+  h+='</div></div>';
+
+  if(r.status!=='none'){
+    // 이미 예약/대기 중 → 확인 내역만 (변경은 취소 후 다시 예약)
+    var w=r.status==='waiting';
+    h+='<div class="result'+(w?' is-wait':'')+'" style="margin:0" role="status" data-anno="기본흐름 4 · 예약 확인 내역"><div class="result-h"><h2>'+icon(w?'i-hourglass':'i-check')+(w?'대기 '+r.order+'번째로 등록했어요':'예약을 확정했어요')+'</h2>';
+    h+='<button class="btn btn-ghost btn-sm" type="button" data-act="cancelRes" data-idx="'+t+'">'+icon('i-x','ic-sm')+(w?'대기 취소':'예약 취소')+'</button></div>'+ticket(r);
+    h+='<div class="small muted" style="margin-top:12px">'+r.at+'에 '+(w?'등록':'예약')+'했어요 · 예약 내용을 바꾸려면 취소한 뒤 다시 예약해 주세요</div></div>';
+    h+='</div><aside class="side-stick">';
+    var nx=bi.filter(function(i){return S.spots[i].res.status==='none'})[0];
+    h+='<div class="card"><div class="ph-sel">'+icon(w?'i-hourglass':'i-check')+'<b style="color:var(--text)">'+(w?'자리가 나면 알려 드릴게요':'이 장소는 준비됐어요')+'</b><span>'+(nx!=null?'다음으로 '+esc(S.spots[nx].name)+'도 예약할 수 있어요':'예약할 수 있는 장소를 모두 챙겼어요')+'</span></div></div>';
+    h+='<div class="mobile-cta"><div class="actbar">'+(nx!=null?'<button class="btn btn-secondary" type="button" data-target="'+nx+'">'+icon('i-cal','ic-sm')+esc(S.spots[nx].name)+' 예약</button>':'')+'<button class="btn btn-primary" type="button" data-go="course" style="flex:2">코스로 돌아가기</button></div></div>';
+    h+='</aside></div>';
+    document.getElementById('v-book').innerHTML=h;
+    return;
+  }
+
+  // 예약 입력 (기본흐름 1~2)
+  h+='<div class="card" data-anno="기본흐름 1~2 · 예약 입력 (시간대 · 인원 · 대기 현황)">';
+  h+='<div class="sec"><div class="sec-t" id="slotL"><span class="n">1</span>방문 시간</div><span class="badge b-neutral">'+icon('i-cal')+VISIT+' · 코스 방문일</span></div>';
+  if(S.phase==='loading'){
+    h+='<div class="slots" aria-hidden="true">';for(var k=0;k<6;k++)h+='<div class="skel"></div>';h+='</div>';
+    h+='<div class="small muted" style="margin-top:8px" role="status">예약할 수 있는 시간을 불러오고 있어요</div>';
+  }else{
+    h+='<div class="slots" role="radiogroup" aria-labelledby="slotL" id="slotGroup">';
+    sf.list.forEach(function(x){
+      var full=x.remain===0,few=x.remain===1,lab=full?'마감 · 대기 가능':(few?'1자리 남음':x.remain+'자리 남음');
+      h+='<button class="slot'+(full?' full':(few?' few':''))+'" type="button" role="radio" aria-checked="'+(S.slot===x.tm)+'" data-slot="'+x.tm+'" aria-label="'+hm(x.tm)+', '+lab+(x.course?', 코스 시간':'')+'">'+(x.course?'<span class="ct" aria-hidden="true">코스 시간</span>':'')+'<b>'+hm(x.tm)+'</b><span>'+lab+'</span></button>';
+    });
+    h+='</div>';
+    h+='<div class="small muted" style="margin-top:8px">'+(sf.ct===sf.base?'코스대로 '+hm(sf.ct)+'에 도착해요. 이 시간에 예약하면 일정이 그대로예요.':'코스상 '+hm(sf.ct)+' 도착이라 가장 가까운 '+hm(sf.base)+'을 골라 뒀어요.')+'</div>';
+  }
+  // 대기 현황 (외부 실시간 · 비저장)
+  h+='<div class="live" data-anno="대기 현황 · 예약 플랫폼 실시간(비저장)"><span class="live-dot" aria-hidden="true"></span><div class="grow"><b>'+(bk.wait.teams?'지금 매장 대기 '+bk.wait.teams+'팀 · 약 '+bk.wait.min+'분':'지금은 대기 없이 들어갈 수 있어요')+'</b><span class="small muted">매장 실시간 현황 · '+(S.checkedAt?'방금 확인':'불러오는 중')+'</span></div><button class="icon-btn" type="button" data-act="refreshWait" aria-label="대기 현황 새로 보기">'+icon('i-refresh')+'</button></div>';
+  // 인원
+  h+='<div class="sec" style="margin-top:var(--s6)"><div class="sec-t" id="ptyL"><span class="n">2</span>인원</div></div>';
+  h+='<div class="party"><div class="stepper" role="group" aria-labelledby="ptyL"><button type="button" data-party="-1" aria-label="인원 줄이기"'+(S.party<=1?' aria-disabled="true"':'')+'>'+icon('i-minus')+'</button><output class="num" aria-live="polite">'+S.party+'명</output><button type="button" data-party="1" aria-label="인원 늘리기"'+(S.party>=8?' aria-disabled="true"':'')+'>'+icon('i-plus')+'</button></div>';
+  h+='<span class="small muted">'+(S.party===2?'코스 동행 인원(연인 2명)과 같아요':'코스 비용은 2명 기준이에요. 매장에서 결제할 금액이 달라질 수 있어요')+'</span></div>';
+  h+='</div>';
+
+  h+='</div><aside class="side-stick">';
+  // 예약 요약
+  var est=Math.round(s.cost*S.party/2);
+  h+='<div class="card" data-anno="예약 요약 · U2 예산 연결"><div class="card-h"><h2>예약 요약</h2></div><dl class="cond-list"><dt>장소</dt><dd>'+esc(s.name)+'</dd><dt>일시</dt><dd class="num">'+VISIT+' '+(S.slot!=null?hm(S.slot):'—')+'</dd><dt>인원</dt><dd class="num">'+S.party+'명</dd><dt>예상 비용</dt><dd class="num">'+won(est)+(S.party===2?' <span class="small muted" style="font-weight:500">· 코스 예산에 포함</span>':'')+'</dd></dl></div>';
+  // 기본흐름 2 결과 / A1 / G2
+  h+='<div aria-live="polite">'+statusBlock(s,bk)+'</div>';
+  h+='<div class="notice">'+icon('i-lock','ic-sm')+'<span>예약하면 이름·연락처·인원이 예약 플랫폼과 매장에 전달돼요. 예약 정보는 본인과 매장만 볼 수 있어요.</span></div>';
+  // 하단 버튼 : 예약 확정(G2·미확인 시 비활성) / 대기 등록(A1) / 취소 — SD_02 §7-2
+  h+='<div class="mobile-cta"><div class="actbar" data-anno="기본흐름 3 · 예약 확정 / A1 대기 등록">'+btnBook(lockMsg())+(S.phase==='full'?'<button class="btn btn-secondary" type="button" data-act="wait">'+icon('i-hourglass','ic-sm')+'대기 등록</button>':'')+'<button class="btn btn-tertiary" type="button" data-go="course">취소</button></div></div>';
+  h+='</aside></div>';
+  document.getElementById('v-book').innerHTML=h;
+}
+function statusBlock(s,bk){
+  if(S.phase==='loading'||S.phase==='checking')return '<div class="check wait"><span class="spin" aria-hidden="true"></span>자리가 있는지 확인하고 있어요</div>';
+  if(S.slot==null)return '';
+  if(S.phase==='ok')return '<div class="check ok" data-anno="기본흐름 2 · 예약 가능 여부 확인">'+icon('i-check')+hm(S.slot)+' · '+S.party+'명, 바로 예약할 수 있어요</div>';
+  if(S.phase==='full'){
+    var ord=bk.wait.teams?bk.wait.teams+1:1;
+    return '<div class="gate gate-warn" role="status" data-anno="A1 · 만석 → 대기 등록"><span class="gi">'+icon('i-hourglass')+'</span><h5><span class="gid">A1</span>'+hm(S.slot)+'은 자리가 다 찼어요</h5><dl><dt>대기</dt><dd>'+(bk.wait.teams?'지금 '+bk.wait.teams+'팀 · 약 '+bk.wait.min+'분':'지금 대기 없음')+'</dd><dt>등록하면</dt><dd>대기 '+ord+'번째 · 자리가 나면 예약으로 바뀌어요</dd></dl><div class="acts"><button class="btn btn-tertiary btn-sm" type="button" data-act="otherTime">다른 시간 보기</button></div></div>';
+  }
+  if(S.phase==='g2'){
+    return '<div class="gate gate-block" role="alert" id="g2Block" data-anno="E1 · G2 예약 플랫폼 연동 실패"><span class="gi">'+icon('i-block')+'</span><h5><span class="gid">G2</span>예약 시스템에 연결되지 않아요</h5><dl><dt>사유</dt><dd>예약 플랫폼이 응답하지 않아요.</dd><dt>해제</dt><dd>매장에 직접 전화로 예약할 수 있어요 · <b class="num" style="white-space:nowrap">'+bk.phone+'</b></dd><dt>코스</dt><dd>이 장소는 ‘예약 없음’으로 두고 코스는 그대로 유지돼요.</dd></dl><div class="acts"><button class="btn btn-secondary btn-sm" type="button" data-act="call">'+icon('i-phone','ic-sm')+'직접 전화 예약</button><button class="btn btn-tertiary btn-sm" type="button" data-go="course">다른 장소 선택</button></div></div>';
+  }
+  return '';
+}
+function lockMsg(){
+  if(S.phase==='loading'||S.phase==='checking')return '자리가 있는지 확인하고 있어요. 잠시만 기다려 주세요.';
+  if(S.slot==null)return '방문 시간을 먼저 골라 주세요.';
+  if(S.phase==='full')return '이 시간은 자리가 다 찼어요. 대기 등록을 하거나 다른 시간을 골라 주세요.';
+  if(S.phase==='g2')return '예약 시스템에 연결되지 않아요. 매장에 직접 전화로 예약할 수 있어요.';
+  return '';
+}
+function btnBook(lock){
+  var lbl=S.user?'예약 확정':'로그인하고 예약 확정';
+  if(!lock)return '<button class="btn btn-primary" type="button" data-act="book" style="flex:2">'+icon('i-check','ic-sm')+lbl+'</button>';
+  return '<span class="has-tip" style="flex:2;display:flex"><button class="btn btn-primary btn-block" type="button" aria-disabled="true" aria-describedby="bkTip">'+icon('i-lock','ic-sm')+lbl+'</button><span class="tip" role="tooltip" id="bkTip">'+lock+'</span></span>';
+}
+
+/* =========================================================
+   동작
+   ========================================================= */
+function go(v,opt){
+  S.view=v;
+  ['dash','course','book'].forEach(function(k){document.getElementById('v-'+k).classList.toggle('on',k===v)});
+  document.querySelectorAll('.gnav button[data-go]').forEach(function(b){b.toggleAttribute('aria-current',false);if(b.dataset.go===v||(v==='book'&&b.dataset.go==='course'))b.setAttribute('aria-current','page')});
+  render();
+  if(!opt||!opt.keepScroll) window.scrollTo(0,0);
+}
+function render(){
+  renderHeader();
+  if(S.view==='dash')renderDash();
+  if(S.view==='course')renderCourse();
+  if(S.view==='book')renderBook();
+}
+// 기본흐름 1 : 장소 선택 → 시간대·대기 현황 조회(조회 중) → 코스 시간 슬롯을 미리 골라 가능 여부까지 확인
+function openBook(i,keepScroll){
+  if(i==null||i===''){var free=bookIdx().filter(function(k){return S.spots[k].res.status==='none'});i=free.length?free[0]:bookIdx()[0]}
+  S.target=+i;S.party=2;S.slot=null;S.checkedAt=0;
+  var tok=++S.tok;
+  S.phase=S.spots[S.target].res.status==='none'?'loading':'ready';
+  go('book',{keepScroll:keepScroll});
+  if(S.phase!=='loading')return;
+  setTimeout(function(){
+    if(tok!==S.tok||S.view!=='book')return;
+    S.checkedAt=Date.now();S.slot=slotsFor(S.target).base;runCheck();
+  },reduceMotion()?200:700);
+}
+// 기본흐름 2 : 시간·인원이 바뀔 때마다 예약 플랫폼에 가능 여부 조회 (G2 판정 지점)
+function runCheck(){
+  var tok=++S.tok;S.phase='checking';renderBook();
+  setTimeout(function(){
+    if(tok!==S.tok||S.view!=='book')return;
+    if(S.scn==='g2'){S.phase='g2'}
+    else{var sl=curSlot();S.phase=(!sl||sl.remain*4<S.party)?'full':'ok'}
+    renderBook();
+    if(S.phase==='g2'){var g=document.getElementById('g2Block');if(g)g.scrollIntoView({block:'nearest',behavior:'smooth'})}
+  },reduceMotion()?150:600);
+}
+// 기본흐름 3~4 / A1 : 등록 → 확정 결과 수신 → 코스 반영 → S2 복귀
+function doBook(kind){
+  if(!S.user){S.pending=kind;openModal('loginScrim');return}
+  var t=S.target,s=S.spots[t],sl=curSlot(),bk=BOOK[s.id];
+  if(!sl)return;
+  var w=kind==='wait';
+  runLoader(w?'대기를 등록하고 있어요':'예약을 진행하고 있어요',
+    w?['예약 플랫폼에 대기를 등록하고 있어요','코스에 대기 상태를 반영하고 있어요']
+     :['예약 플랫폼에 자리를 요청하고 있어요','매장에서 예약을 확정하고 있어요','코스에 예약을 반영하고 있어요'],
+    function(){
+      s.res={status:w?'waiting':'reserved',time:sl.tm,party:S.party,no:'HR-1018-'+(1000+Math.floor(Math.random()*9000)),order:w?(bk.wait.teams?bk.wait.teams+1:1):0,at:stamp(0)};
+      S.lastRes={t:t};
+      go('course');
+      toast(w?s.name+' 대기를 등록했어요':s.name+' 예약을 확정했어요');
+    });
+}
+function reduceMotion(){return matchMedia('(prefers-reduced-motion: reduce)').matches}
+
+/* ---------- 예약 처리 로더 (단계 문구 · 퍼센트 진행률 안 씀 · SD_04) ---------- */
+function runLoader(title,steps,done){
+  var sc=document.getElementById('loadScrim'),ol=document.getElementById('ldSteps'),sub=document.getElementById('ldSub'),i=0;
+  document.getElementById('ldTitle').textContent=title;
+  function paint(){ol.innerHTML=steps.map(function(s,k){return '<li class="'+(k<i?'done':(k===i?'now':''))+'">'+(k<i?icon('i-check'):icon('i-clock'))+s+'</li>'}).join('');sub.textContent=steps[Math.min(i,steps.length-1)]}
+  sc.classList.add('open');paint();
+  var gap=reduceMotion()?250:750;
+  var tm=setInterval(function(){i++;paint();if(i>=steps.length){clearInterval(tm);setTimeout(function(){sc.classList.remove('open');done()},reduceMotion()?100:300)}},gap);
+}
+
+/* ---------- 토스트 (완료 알림 전용 · SD_04) ---------- */
+function toast(msg){
+  if(!msg)return;
+  var box=document.getElementById('toasts'),el=document.createElement('div');
+  el.className='toast';el.setAttribute('role','status');
+  el.innerHTML='<svg class="ic" style="color:#4ADE9A" aria-hidden="true"><use href="#i-check"/></svg><span>'+esc(msg)+'</span>';
+  box.appendChild(el);setTimeout(function(){el.remove()},4200);
+}
+
+/* ---------- 헤더 : 우측 상단 로그인 ---------- */
+function renderHeader(){
+  var r=document.getElementById('hdrRight'),dark=isDark();
+  var h='<button class="icon-btn" type="button" data-act="theme" aria-label="'+(dark?'라이트 모드':'다크 모드')+'로 보기">'+icon(dark?'i-sun':'i-moon')+'</button>';
+  if(S.user){
+    h+='<div style="position:relative"><button class="user-btn" type="button" id="userBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="userMenu"><span class="avatar" aria-hidden="true">'+esc(S.user.name.charAt(0))+'</span><span class="nm">'+esc(S.user.name)+'님</span></button>';
+    h+='<div class="menu" id="userMenu" role="menu"><div class="who"><b>'+esc(S.user.name)+'</b><div class="small muted">'+esc(S.user.email)+'</div></div><button type="button" role="menuitem" data-go="course">'+icon('i-history','ic-sm')+'내 코스</button><button type="button" role="menuitem" data-act="uc" data-uc="profile">'+icon('i-user','ic-sm')+'내 정보</button><button type="button" role="menuitem" data-act="logout">'+icon('i-logout','ic-sm')+'로그아웃</button></div></div>';
+  }else{
+    h+='<button class="btn btn-primary btn-sm" type="button" data-act="login">'+icon('i-user','ic-sm')+'로그인</button>';
+  }
+  r.innerHTML=h;
+  document.getElementById('authChk').checked=!!S.user;
+}
+
+/* ---------- 모달 ---------- */
+var lastFocus=null;
+function openModal(id){lastFocus=document.activeElement;var m=document.getElementById(id);m.classList.add('open');var f=m.querySelector('input,button:not([data-close])');if(f)setTimeout(function(){f.focus()},30)}
+function closeModal(m){m.classList.remove('open');if(m.id==='loginScrim')S.pending=null;if(lastFocus&&lastFocus.focus&&document.body.contains(lastFocus))lastFocus.focus()}
+document.querySelectorAll('.scrim').forEach(function(sc){
+  if(sc.id==='loadScrim')return;
+  sc.addEventListener('click',function(e){if(e.target===sc||e.target.closest('[data-close]'))closeModal(sc)});
+});
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'){document.querySelectorAll('.scrim.open').forEach(function(s){if(s.id!=='loadScrim')closeModal(s)});closeMenu()}
+  if((e.key==='Enter'||e.key===' ')&&e.target.matches('.ccard[role="button"]')){e.preventDefault();toggleCard(e.target)}
+});
+function closeMenu(){var m=document.getElementById('userMenu'),b=document.getElementById('userBtn');if(m){m.classList.remove('open');b.setAttribute('aria-expanded','false')}}
+function toggleCard(c){c.setAttribute('aria-expanded',c.getAttribute('aria-expanded')!=='true')}
+
+// 로그인 폼 → 대기 중이던 예약 요청 이어서 실행
+document.getElementById('loginForm').addEventListener('submit',function(e){
+  e.preventDefault();
+  var em=document.getElementById('lgEmail'),pw=document.getElementById('lgPw'),ok=true;
+  function setErr(inp,id,msg){var el=document.getElementById(id);if(msg){inp.setAttribute('aria-invalid','true');el.hidden=false;el.innerHTML=icon('i-block','ic-sm')+msg;ok=false}else{inp.removeAttribute('aria-invalid');el.hidden=true}}
+  setErr(em,'lgEmailErr',!em.value?'이메일을 입력해 주세요':(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em.value)?'이메일 형식을 다시 확인해 주세요':''));
+  setErr(pw,'lgPwErr',pw.value.length<8?'비밀번호는 8자 이상이에요':'');
+  if(!ok){(em.getAttribute('aria-invalid')?em:pw).focus();return}
+  var p=S.pending;
+  S.user={name:'김하루',email:em.value};
+  closeModal(document.getElementById('loginScrim'));em.value='';pw.value='';
+  render();
+  if(p)doBook(p);else toast('로그인했어요. 예약 내역을 계정에 저장할게요');
+});
+
+// 예약/대기 취소 (reservation.status → cancelled, course_spot.reservation_status → none)
+function openCancel(i){
+  var s=S.spots[i],r=s.res,w=r.status==='waiting';
+  S.cancelIdx=i;
+  document.getElementById('cxEyebrow').textContent=w?'대기 취소':'예약 취소';
+  document.getElementById('cxTitle').textContent=w?'대기를 취소할까요?':'예약을 취소할까요?';
+  document.getElementById('cxBody').textContent=s.name+' · '+VISIT+' '+hm(r.time)+' · '+r.party+'명';
+  document.getElementById('cxGo').textContent=w?'대기 취소':'예약 취소';
+  openModal('cancelScrim');
+}
+document.getElementById('cxGo').addEventListener('click',function(){
+  var i=S.cancelIdx,s=S.spots[i];
+  if(!s||s.res.status==='none'){closeModal(document.getElementById('cancelScrim'));return}
+  var w=s.res.status==='waiting';
+  s.res={status:'none'};
+  if(S.lastRes&&S.lastRes.t===i)S.lastRes=null;
+  closeModal(document.getElementById('cancelScrim'));
+  if(S.view==='book')openBook(i,true);else render();
+  toast(w?'대기를 취소했어요':'예약을 취소했어요');
+});
+
+/* ---------- 전역 클릭 위임 ---------- */
+document.addEventListener('click',function(e){
+  var el=e.target.closest('[aria-disabled="true"]');
+  if(el){e.preventDefault();e.stopPropagation();return}
+  var ub=e.target.closest('#userBtn');
+  if(ub){var m=document.getElementById('userMenu'),o=!m.classList.contains('open');m.classList.toggle('open',o);ub.setAttribute('aria-expanded',o);return}
+  if(!e.target.closest('#userMenu'))closeMenu();
+
+  var t;
+  if((t=e.target.closest('[data-book]'))){e.stopPropagation();openBook(t.dataset.book);closeReview();return}
+  if((t=e.target.closest('[data-go]'))){e.preventDefault();if(t.dataset.go==='book'){openBook(S.target);closeReview();return}go(t.dataset.go);closeReview();return}
+  if((t=e.target.closest('[data-step]'))){var n=+t.dataset.step;if(n===1)toast('조건 입력은 UC01 화면(S1)에서 이어져요');if(n===2)go('course');return}
+  if((t=e.target.closest('[data-target]'))){openBook(t.dataset.target,true);return}
+  if((t=e.target.closest('[data-slot]'))){S.slot=+t.dataset.slot;runCheck();var b=document.querySelector('[data-slot="'+S.slot+'"]');if(b)b.focus();return}
+  if((t=e.target.closest('[data-party]'))){S.party=Math.max(1,Math.min(8,S.party+(+t.dataset.party)));if(S.slot!=null)runCheck();else renderBook();var pb=document.querySelector('[data-party="'+t.dataset.party+'"]');if(pb)pb.focus();return}
+  if((t=e.target.closest('.ccard[role="button"]'))){toggleCard(t);return}
+  if((t=e.target.closest('[data-scn]'))){
+    S.scn=t.dataset.scn;document.querySelectorAll('#scnSeg button').forEach(function(b){b.setAttribute('aria-checked',b===t)});
+    if(S.scn!=='normal'){S.spots[0].res={status:'none'};if(S.lastRes&&S.lastRes.t===0)S.lastRes=null;openBook(0);return}
+    if(S.view==='book')openBook(S.target);else render();
+    return;
+  }
+  if((t=e.target.closest('[data-act]'))){
+    var a=t.dataset.act;
+    if(a==='login'){openModal('loginScrim');closeReview()}
+    else if(a==='guest'){var had=S.pending;closeModal(document.getElementById('loginScrim'));if(had)toast('예약은 로그인한 뒤에 할 수 있어요. 코스는 그대로 쓸 수 있어요')}
+    else if(a==='logout'){S.user=null;render();toast('로그아웃했어요')}
+    else if(a==='theme'){root.dataset.theme=isDark()?'light':'dark';try{localStorage.setItem('hc-theme',root.dataset.theme)}catch(_){}renderHeader()}
+    else if(a==='book'){doBook('book')}
+    else if(a==='wait'){doBook('wait')}
+    else if(a==='otherTime'){var g=document.getElementById('slotGroup');if(g){g.scrollIntoView({block:'center',behavior:'smooth'});var f=g.querySelector('.slot:not(.full)');if(f)f.focus()}}
+    else if(a==='refreshWait'){S.checkedAt=Date.now();renderBook();toast('대기 현황을 새로 불러왔어요')}
+    else if(a==='call'){toast('매장 전화('+BOOK[S.spots[S.target].id].phone+')로 연결해요 · 프로토타입')}
+    else if(a==='cancelRes'){openCancel(+t.dataset.idx)}
+    else if(a==='hideRes'){S.lastRes=null;renderCourse()}
+    else if(a==='confirm'){S.confirmed=true;S.lastRes=null;renderCourse();toast('코스를 확정했어요. 즐거운 하루 보내세요')}
+    else if(a==='unconfirm'){S.confirmed=false;renderCourse()}
+    else if(a==='uc'){var u=t.dataset.uc,map={UC01:'새 코스 만들기는 UC01 화면(S1)에서 이어져요',UC02:'장소 변경은 UC02 화면(S3)에서 이어져요',UC04:'실시간 일정 조정은 UC04 화면(S5)에서 이어져요',UC05:'이용 후 평가는 UC05 화면(S6)에서 이어져요'};
+      if(u==='UC05'&&!S.user){openModal('loginScrim');return}
+      toast(map[u]||'이 화면은 UC03 범위 밖이에요')}
+    return;
+  }
+});
+
+/* ---------- 설계 리뷰 패널 ---------- */
+var fab=document.getElementById('reviewFab'),panel=document.getElementById('reviewPanel');
+function closeReview(){panel.classList.remove('open');fab.setAttribute('aria-expanded','false')}
+fab.addEventListener('click',function(e){e.stopPropagation();var o=!panel.classList.contains('open');panel.classList.toggle('open',o);fab.setAttribute('aria-expanded',o)});
+document.getElementById('annoChk').addEventListener('change',function(){document.body.classList.toggle('anno',this.checked)});
+document.getElementById('authChk').addEventListener('change',function(){S.user=this.checked?{name:'김하루',email:'haru@example.com'}:null;render()});
+
+/* ---------- 테마 (SD_04 와 같은 키 공유) ---------- */
+var root=document.documentElement;
+function isDark(){return root.dataset.theme==='dark'||(!root.dataset.theme&&matchMedia('(prefers-color-scheme: dark)').matches)}
+try{var saved=localStorage.getItem('hc-theme');if(saved)root.dataset.theme=saved}catch(_){}
+
+render();
+})();
+</script>
+</body>
+</html>

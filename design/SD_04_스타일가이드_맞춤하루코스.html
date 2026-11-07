@@ -1,0 +1,1314 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>하루코스 스타일가이드</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+/* =========================================================
+   SD_04 스타일가이드 — AI 맞춤 하루코스 추천 시스템
+   토큰 → 기초 → 컴포넌트(C1·C2·C3) → 패턴 → 화면 템플릿 순
+   ========================================================= */
+:root{
+  /* Brand / Primary — "하루 블루" : 진행·현재·주요 행동 (SD_02 §13-1 진행중=파랑) */
+  --primary-50:#EEF4FF; --primary-100:#DCE8FF; --primary-200:#B7CFFF; --primary-400:#5B8CF7;
+  --primary-500:#2B6BF3; --primary-600:#1E5BD8; --primary-700:#1D4ED8; --primary-800:#173FA8;
+  /* Accent — 노을 코랄 : 장식·일러스트·하이라이트 전용 (텍스트 금지, 대비 2.82) */
+  --accent-500:#FF6B4A; --accent-50:#FFF1EC;
+  /* Semantic — §13-1 상태 규약 */
+  --success-600:#13795B; --success-50:#E8F6EF; --success-500:#1F9D74;
+  --warning-600:#B54708; --warning-50:#FFF5E6; --warning-500:#F08C00;
+  --danger-600:#C8321E;  --danger-50:#FEF1EE;  --danger-500:#E5483A;
+  /* Domain — 실내/실외, 이동수단 */
+  --indoor-600:#5B3FD9;  --indoor-50:#F2EEFF;
+  --outdoor-600:#0B7A6E; --outdoor-50:#E6F6F4;
+  --transit:#2B6BF3; --walk:#0B7A6E; --car:#4B5563;
+  /* Neutral */
+  --gray-900:#1A1D23; --gray-700:#4B5563; --gray-500:#6B7280; --gray-400:#9AA1AC;
+  --gray-300:#D1D5DB; --gray-200:#E5E7EB; --gray-100:#EEF0F3; --gray-50:#F7F8FA; --white:#FFFFFF;
+
+  /* Semantic aliases (테마 전환은 이 층만 바꾼다) */
+  --bg:var(--gray-50); --surface:var(--white); --surface-2:var(--gray-100);
+  --text:var(--gray-900); --text-2:var(--gray-700); --text-3:var(--gray-500); --text-disabled:var(--gray-400);
+  --border:var(--gray-200); --border-strong:var(--gray-300);
+  --action:var(--primary-500); --action-hover:var(--primary-600); --action-text:var(--primary-700); --action-soft:var(--primary-50);
+
+  /* Type */
+  --font:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  /* Spacing (4pt) */
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:24px; --s8:32px; --s10:40px; --s12:48px; --s16:64px;
+  /* Radius */
+  --r-xs:6px; --r-sm:8px; --r-md:12px; --r-lg:16px; --r-xl:24px; --r-full:999px;
+  /* Elevation */
+  --e1:0 1px 2px rgba(17,24,39,.06),0 1px 1px rgba(17,24,39,.04);
+  --e2:0 4px 12px rgba(17,24,39,.08);
+  --e3:0 12px 32px rgba(17,24,39,.14);
+  /* Motion */
+  --ease:cubic-bezier(.2,.8,.2,1); --d-fast:120ms; --d-base:200ms; --d-slow:320ms;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E1013; --surface:#14171C; --surface-2:#1C2027;
+    --text:#E6E8EC; --text-2:#B7BDC6; --text-3:#9AA3AF; --text-disabled:#5C636E;
+    --border:#262B33; --border-strong:#353B45;
+    --action:#5B8CF7; --action-hover:#6EA2FF; --action-text:#6EA2FF; --action-soft:#16233F;
+    --success-600:#4ADE9A; --success-50:#10261D; --warning-600:#FFB547; --warning-50:#2A1D0A;
+    --danger-600:#FF7A66; --danger-50:#2C1412; --indoor-600:#A898FF; --indoor-50:#1F1A3A;
+    --outdoor-600:#4FD1C0; --outdoor-50:#0E2522; --primary-50:#16233F; --primary-100:#1B2C50; --primary-700:#6EA2FF;
+    --gray-100:#1C2027; --gray-200:#262B33; --gray-300:#353B45;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E1013; --surface:#14171C; --surface-2:#1C2027;
+  --text:#E6E8EC; --text-2:#B7BDC6; --text-3:#9AA3AF; --text-disabled:#5C636E;
+  --border:#262B33; --border-strong:#353B45;
+  --action:#5B8CF7; --action-hover:#6EA2FF; --action-text:#6EA2FF; --action-soft:#16233F;
+  --success-600:#4ADE9A; --success-50:#10261D; --warning-600:#FFB547; --warning-50:#2A1D0A;
+  --danger-600:#FF7A66; --danger-50:#2C1412; --indoor-600:#A898FF; --indoor-50:#1F1A3A;
+  --outdoor-600:#4FD1C0; --outdoor-50:#0E2522; --primary-50:#16233F; --primary-100:#1B2C50; --primary-700:#6EA2FF;
+  --gray-100:#1C2027; --gray-200:#262B33; --gray-300:#353B45;
+}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;line-height:1.6;letter-spacing:-0.01em;word-break:keep-all;overflow-wrap:anywhere}
+a{color:var(--action-text)}
+code,.mono{font-family:var(--mono);font-size:.86em}
+code{background:var(--surface-2);padding:1px 6px;border-radius:var(--r-xs)}
+:focus-visible{outline:3px solid var(--primary-400);outline-offset:2px;border-radius:var(--r-xs)}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+
+/* ---------- Doc layout ---------- */
+.layout{display:grid;grid-template-columns:240px minmax(0,1fr);max-width:1320px;margin:0 auto}
+.toc{position:sticky;top:0;height:100vh;overflow:auto;padding:var(--s8) var(--s5);border-right:1px solid var(--border)}
+.toc .brand{display:flex;gap:10px;align-items:center;font-weight:800;font-size:17px;margin-bottom:var(--s6)}
+.toc ol{list-style:none;margin:0;padding:0;counter-reset:t}
+.toc li a{display:block;padding:6px 10px;border-radius:var(--r-sm);color:var(--text-2);text-decoration:none;font-size:14px}
+.toc li a:hover{background:var(--surface-2);color:var(--text)}
+.toc .grp{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--text-3);margin:var(--s5) 10px var(--s2);text-transform:uppercase}
+.theme-toggle{margin-top:var(--s6);width:100%}
+main{padding:var(--s10) var(--s10) var(--s16);min-width:0}
+section.doc{padding-top:var(--s12);margin-top:var(--s4);border-top:1px solid var(--border)}
+section.doc:first-of-type{border-top:0;padding-top:0}
+.eyebrow{font-size:12px;font-weight:700;color:var(--action-text);letter-spacing:.08em;text-transform:uppercase}
+h1{font-size:40px;line-height:1.25;letter-spacing:-0.03em;margin:var(--s2) 0 var(--s4);font-weight:800}
+h2{font-size:28px;line-height:1.3;letter-spacing:-0.025em;margin:var(--s2) 0 var(--s3);font-weight:700}
+h3{font-size:19px;line-height:1.4;margin:var(--s8) 0 var(--s3);font-weight:700}
+h4{font-size:15px;margin:var(--s4) 0 var(--s2);font-weight:700}
+p.lead{font-size:17px;color:var(--text-2);max-width:760px}
+p{max-width:820px}
+.muted{color:var(--text-3)}
+.small{font-size:13px}
+.grid{display:grid;gap:var(--s4)}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:var(--s6)}
+.stage{background:var(--surface-2);border-radius:var(--r-lg);padding:var(--s6);display:flex;flex-wrap:wrap;gap:var(--s3);align-items:flex-start}
+.spec{font-size:13px;color:var(--text-3);margin-top:var(--s2)}
+table.t{width:100%;border-collapse:collapse;font-size:14px;background:var(--surface);border-radius:var(--r-md);overflow:hidden;border:1px solid var(--border)}
+.t th,.t td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--border);vertical-align:top}
+.t th{background:var(--surface-2);font-weight:700;color:var(--text-2);font-size:13px;white-space:nowrap}
+.t tr:last-child td{border-bottom:0}
+.scroll-x{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.ref{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:var(--r-full);background:var(--surface-2);color:var(--text-2);border:1px solid var(--border);vertical-align:middle}
+
+/* ---------- Hero ---------- */
+.hero{background:linear-gradient(135deg,var(--primary-50),var(--surface) 55%,var(--accent-50));border:1px solid var(--border);border-radius:var(--r-xl);padding:var(--s10);position:relative;overflow:hidden}
+.hero .meta{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s5)}
+.hero svg.deco{position:absolute;right:-20px;bottom:-30px;opacity:.9;pointer-events:none}
+
+/* ---------- Proposals ---------- */
+.prop{position:relative;display:flex;flex-direction:column;gap:var(--s3)}
+.prop .rank{position:absolute;top:var(--s5);right:var(--s5)}
+.prop .sw{display:flex;gap:6px}
+.prop .sw i{width:28px;height:28px;border-radius:8px;display:block;border:1px solid rgba(0,0,0,.06)}
+.prop ul{margin:0;padding-left:18px;color:var(--text-2);font-size:14px}
+.prop.win{border:2px solid var(--action);box-shadow:var(--e2)}
+.score{display:grid;grid-template-columns:1fr auto;gap:4px 12px;font-size:13px}
+.bar{height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden;grid-column:1/-1;margin-bottom:6px}
+.bar>b{display:block;height:100%;background:var(--action);border-radius:3px}
+.matrix td.c{text-align:center;font-weight:700}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+
+/* ---------- Color swatches ---------- */
+.sw-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden}
+.sw-card .chip{height:72px;display:flex;align-items:flex-end;padding:8px 10px;font-size:12px;font-weight:700}
+.sw-card .info{padding:10px 12px;font-size:12px;line-height:1.5}
+.sw-card .info b{display:block;font-size:13px}
+.ramp{display:flex;border-radius:var(--r-md);overflow:hidden;border:1px solid var(--border)}
+.ramp div{flex:1;height:56px;display:flex;align-items:flex-end;padding:6px;font-size:10px;font-weight:700}
+
+/* ---------- Type scale ---------- */
+.type-row{display:grid;grid-template-columns:150px minmax(0,1fr);gap:var(--s4);align-items:baseline;padding:var(--s3) 0;border-bottom:1px dashed var(--border)}
+.type-row .k{font-size:12px;color:var(--text-3)}
+.type-row .k b{display:block;color:var(--text);font-size:13px}
+.num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+
+/* ---------- Spacing / radius / elevation demo ---------- */
+.sp{display:flex;align-items:center;gap:var(--s3);font-size:13px;margin:4px 0}
+.sp i{display:block;height:14px;background:var(--primary-200);border-radius:3px}
+.rd{width:84px;height:64px;background:var(--action-soft);border:2px solid var(--action);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--action-text)}
+.el{height:84px;background:var(--surface);border-radius:var(--r-md);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}
+
+/* =========================================================
+   PRODUCT COMPONENTS (실제 서비스에 그대로 이식할 클래스)
+   ========================================================= */
+/* Icons */
+.ic{width:20px;height:20px;flex:none;display:inline-block;vertical-align:middle}
+.ic-sm{width:16px;height:16px}
+
+/* Buttons */
+.btn{--h:48px;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:var(--h);padding:0 20px;border-radius:var(--r-md);border:1px solid transparent;font:inherit;font-weight:700;font-size:15px;cursor:pointer;transition:background var(--d-fast) var(--ease),transform var(--d-fast) var(--ease),box-shadow var(--d-fast);white-space:nowrap;position:relative;text-decoration:none}
+.btn:active:not([aria-disabled="true"]){transform:scale(.98)}
+.btn-primary{background:var(--action);color:#fff}
+.btn-primary:hover{background:var(--action-hover)}
+.btn-secondary{background:var(--action-soft);color:var(--action-text)}
+.btn-secondary:hover{background:var(--primary-100)}
+.btn-tertiary{background:var(--surface);color:var(--text);border-color:var(--border-strong)}
+.btn-tertiary:hover{background:var(--surface-2)}
+.btn-ghost{background:transparent;color:var(--text-2)}
+.btn-ghost:hover{background:var(--surface-2)}
+.btn-danger{background:var(--danger-600);color:#fff}
+.btn-sm{--h:36px;padding:0 14px;font-size:14px;border-radius:var(--r-sm)}
+.btn-lg{--h:56px;padding:0 24px;font-size:17px;border-radius:var(--r-lg)}
+.btn-block{width:100%}
+.btn[aria-disabled="true"]{background:var(--surface-2);color:var(--text-disabled);border-color:transparent;cursor:not-allowed}
+.btn .lock{opacity:.9}
+/* disabled-reason tooltip (U1·§12-2 규칙2) */
+.has-tip{position:relative;display:inline-flex}
+.tip{position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%) translateY(4px);background:var(--gray-900);color:#fff;font-size:13px;font-weight:500;line-height:1.45;padding:8px 12px;border-radius:var(--r-sm);width:max-content;max-width:260px;white-space:normal;opacity:0;pointer-events:none;transition:opacity var(--d-fast),transform var(--d-fast);z-index:5;box-shadow:var(--e3)}
+.tip::after{content:"";position:absolute;top:100%;left:50%;transform:translateX(-50%);border:6px solid transparent;border-top-color:var(--gray-900)}
+.has-tip:hover .tip,.has-tip:focus-within .tip{opacity:1;transform:translateX(-50%) translateY(0)}
+[data-theme="dark"] .tip{background:#E6E8EC;color:#14171C}
+[data-theme="dark"] .tip::after{border-top-color:#E6E8EC}
+
+/* Badge / Tag */
+.badge{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;border-radius:var(--r-xs);font-size:12px;font-weight:700;white-space:nowrap}
+.badge .ic{width:14px;height:14px}
+.b-indoor{background:var(--indoor-50);color:var(--indoor-600)}
+.b-outdoor{background:var(--outdoor-50);color:var(--outdoor-600)}
+.b-success{background:var(--success-50);color:var(--success-600)}
+.b-warning{background:var(--warning-50);color:var(--warning-600)}
+.b-danger{background:var(--danger-50);color:var(--danger-600)}
+.b-info{background:var(--primary-50);color:var(--action-text)}
+.b-neutral{background:var(--surface-2);color:var(--text-2)}
+
+/* Chips (취향 다중선택) */
+.chip-group{display:flex;flex-wrap:wrap;gap:8px}
+.chipx{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 16px;border-radius:var(--r-full);border:1px solid var(--border-strong);background:var(--surface);color:var(--text-2);font:inherit;font-size:14px;font-weight:600;cursor:pointer;transition:all var(--d-fast)}
+.chipx[aria-pressed="true"]{background:var(--action-soft);border-color:var(--action);color:var(--action-text)}
+.chipx[aria-pressed="true"]::before{content:"";width:14px;height:14px;background:currentColor;-webkit-mask:url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="black" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>') center/contain no-repeat;mask:url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="black" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>') center/contain no-repeat}
+
+/* Segmented (단일선택: 이동수단·실내외·예산기준) */
+.seg{display:inline-flex;background:var(--surface-2);border-radius:var(--r-md);padding:4px;gap:4px}
+.seg button{border:0;background:transparent;font:inherit;font-size:14px;font-weight:600;color:var(--text-2);height:40px;padding:0 16px;border-radius:var(--r-sm);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.seg button[aria-checked="true"]{background:var(--surface);color:var(--text);box-shadow:var(--e1)}
+
+/* Fields */
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field label{font-size:14px;font-weight:700;color:var(--text)}
+.field .req{color:var(--danger-600);margin-left:2px}
+.field .help{font-size:13px;color:var(--text-3)}
+.field .err{font-size:13px;color:var(--danger-600);display:flex;gap:4px;align-items:center;font-weight:600}
+.input,.select{height:48px;padding:0 14px;border-radius:var(--r-md);border:1px solid var(--border-strong);background:var(--surface);color:var(--text);font:inherit;font-size:15px;width:100%;transition:border-color var(--d-fast),box-shadow var(--d-fast)}
+.input:hover,.select:hover{border-color:var(--gray-400)}
+.input:focus,.select:focus{outline:0;border-color:var(--action);box-shadow:0 0 0 3px var(--primary-100)}
+.input[aria-invalid="true"]{border-color:var(--danger-600);box-shadow:0 0 0 3px var(--danger-50)}
+.input[readonly]{background:var(--surface-2);color:var(--text-2);border-style:dashed}
+.input-affix{position:relative}
+.input-affix .input{padding-right:40px;text-align:right}
+.input-affix span{position:absolute;right:14px;top:50%;transform:translateY(-50%);color:var(--text-3);font-size:14px}
+textarea.input{height:auto;min-height:96px;padding:12px 14px;resize:vertical}
+.daygrid{display:flex;gap:6px;flex-wrap:wrap}
+.daygrid button{width:40px;height:40px;border-radius:50%;border:1px solid var(--border-strong);background:var(--surface);font:inherit;font-weight:700;font-size:14px;color:var(--text-2);cursor:pointer}
+.daygrid button[aria-pressed="true"]{background:var(--danger-50);border-color:var(--danger-600);color:var(--danger-600)}
+
+/* Stars */
+.stars{display:inline-flex;gap:2px}
+.stars button{border:0;background:none;padding:2px;cursor:pointer;color:var(--gray-300);line-height:0}
+.stars button[aria-checked="true"],.stars button.on{color:#F5B400}
+.stars svg{width:28px;height:28px}
+
+/* ---------- C1 진행 레일 ---------- */
+.rail{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:14px 18px;display:flex;flex-direction:column;gap:12px;box-shadow:var(--e1)}
+.rail-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.rail-id{font-size:13px;font-weight:700;color:var(--text-3)}
+.steps{display:flex;align-items:center;list-style:none;margin:0;padding:0;gap:0;flex:1;min-width:0}
+.steps li{display:flex;align-items:center;flex:1;min-width:0}
+.steps li:last-child{flex:none}
+.step{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--text-3);border:0;background:none;padding:4px 6px;border-radius:var(--r-sm);font-family:inherit;white-space:nowrap}
+.step .n{width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;background:var(--surface-2);color:var(--text-3);flex:none}
+.step.done{color:var(--text-2);cursor:pointer}
+.step.done .n{background:var(--success-600);color:#fff}
+.step.cur{color:var(--action-text);background:var(--action-soft)}
+.step.cur .n{background:var(--action);color:#fff}
+.steps .ln{flex:1;height:2px;background:var(--border);margin:0 4px;min-width:8px}
+.steps .ln.done{background:var(--success-600)}
+.budget{display:flex;flex-direction:column;gap:6px}
+.budget-row{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;gap:8px}
+.budget-row b{font-size:16px}
+.budget-track{height:8px;border-radius:4px;background:var(--surface-2);overflow:hidden;position:relative}
+.budget-fill{height:100%;border-radius:4px;background:var(--action);transition:width var(--d-slow) var(--ease)}
+.budget.warn .budget-fill{background:var(--warning-500)}
+.budget.over .budget-fill{background:var(--danger-600)}
+.budget.over .budget-row b{color:var(--danger-600)}
+.budget.warn .budget-row b{color:var(--warning-600)}
+@media (max-width:640px){.step .lbl{display:none}.step.cur .lbl{display:inline}}
+
+/* ---------- C2 게이트 차단 블록 ---------- */
+.gate{border-radius:var(--r-lg);padding:18px 20px;display:grid;grid-template-columns:auto 1fr;gap:4px 14px;border:1px solid}
+.gate .gi{grid-row:span 4;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.gate h5{margin:0;font-size:16px;font-weight:700;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.gate .gid{font-family:var(--mono);font-size:11px;font-weight:700;padding:2px 6px;border-radius:4px}
+.gate dl{margin:4px 0 0;display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:14px}
+.gate dt{color:var(--text-3);font-weight:600}
+.gate dd{margin:0;color:var(--text)}
+.gate .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.gate-block{background:var(--danger-50);border-color:color-mix(in srgb,var(--danger-600) 30%,transparent)}
+.gate-block .gi{background:var(--danger-600);color:#fff}
+.gate-block .gid{background:var(--danger-600);color:#fff}
+.gate-review{background:var(--surface-2);border-color:var(--border-strong)}
+.gate-review .gi{background:var(--gray-700);color:#fff}
+.gate-review .gid{background:var(--gray-700);color:#fff}
+.gate-warn{background:var(--warning-50);border-color:color-mix(in srgb,var(--warning-600) 30%,transparent)}
+.gate-warn .gi{background:var(--warning-500);color:#fff}
+.gate-warn .gid{background:var(--warning-600);color:#fff}
+.status-pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;padding:6px 12px;border-radius:var(--r-full);background:var(--surface);border:1px solid var(--border-strong);color:var(--text-2)}
+.pulse{width:8px;height:8px;border-radius:50%;background:var(--warning-500);animation:pulse 1.6s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(240,140,0,.5)}70%{box-shadow:0 0 0 8px rgba(240,140,0,0)}100%{box-shadow:0 0 0 0 rgba(240,140,0,0)}}
+
+/* ---------- C3 코스 카드 + 이동 구간 ---------- */
+.course{display:flex;flex-direction:column}
+.ccard{display:grid;grid-template-columns:44px 1fr;gap:14px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:16px;position:relative;transition:box-shadow var(--d-base),border-color var(--d-base);cursor:pointer;text-align:left;font:inherit;color:inherit;width:100%}
+.ccard:hover{box-shadow:var(--e2)}
+.ccard .ord{width:36px;height:36px;border-radius:50%;background:var(--action);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:15px}
+.ccard .thumb{width:100%;aspect-ratio:16/7;border-radius:var(--r-md);margin-bottom:10px;display:flex;align-items:flex-end;padding:8px;font-size:11px;font-weight:700;color:rgba(255,255,255,.9)}
+.ccard .ttl{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.ccard h6{margin:0;font-size:17px;font-weight:700;line-height:1.35}
+.ccard .cat{font-size:13px;color:var(--text-3);font-weight:500}
+.ccard .tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.ccard .facts{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:14px;color:var(--text-2)}
+.ccard .facts span{display:inline-flex;align-items:center;gap:4px}
+.ccard .facts b{color:var(--text)}
+.ccard .rate{display:inline-flex;align-items:center;gap:3px;font-size:14px;font-weight:700;color:var(--text)}
+.ccard .rate svg{color:#F5B400}
+.ccard .note{margin-top:10px;font-size:13px;padding:8px 10px;border-radius:var(--r-sm);display:flex;gap:6px;align-items:flex-start}
+.ccard.is-weather{border-color:color-mix(in srgb,var(--warning-600) 45%,transparent)}
+.ccard.is-weather .note{background:var(--warning-50);color:var(--warning-600)}
+.ccard.is-reserved .note{background:var(--success-50);color:var(--success-600)}
+.ccard.is-closed{background:var(--surface-2)}
+.ccard.is-closed h6,.ccard.is-closed .facts{text-decoration:line-through;color:var(--text-3)}
+.ccard.is-closed .ord{background:var(--gray-400)}
+.ccard.is-closed .note{background:var(--danger-50);color:var(--danger-600)}
+.ccard.is-selected{border:2px solid var(--action);padding:15px;background:var(--action-soft)}
+.ccard .detail{display:none;margin-top:12px;padding-top:12px;border-top:1px dashed var(--border);font-size:13px;color:var(--text-2)}
+.ccard[aria-expanded="true"] .detail{display:block}
+.leg{display:grid;grid-template-columns:44px 1fr;gap:14px;padding:6px 16px;align-items:center;min-height:52px}
+.leg .rail-v{justify-self:center;width:0;height:100%;min-height:40px;border-left:3px dotted var(--border-strong)}
+.leg.transit .rail-v{border-left:3px solid var(--transit)}
+.leg.walk .rail-v{border-left:3px dotted var(--walk)}
+.leg.car .rail-v{border-left:3px dashed var(--car)}
+.leg .info{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--text-2);font-weight:600;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-full);padding:4px 12px 4px 6px;width:max-content;max-width:100%}
+.leg .mode{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff}
+.leg.transit .mode{background:var(--transit)} .leg.walk .mode{background:var(--walk)} .leg.car .mode{background:var(--car)}
+.leg .mode svg{width:14px;height:14px}
+
+/* Compare (U6) */
+.cmp{display:grid;grid-template-columns:minmax(0,1fr) 40px minmax(0,1fr);gap:0;align-items:stretch}
+.cmp .side{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:16px}
+.cmp .side.after{border:2px solid var(--action);padding:15px}
+.cmp .side h6{margin:0 0 10px;font-size:13px;color:var(--text-3);font-weight:700;letter-spacing:.04em}
+.cmp .arrow{display:flex;align-items:center;justify-content:center;color:var(--text-3)}
+.cmp .row{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px dashed var(--border);font-size:14px}
+.cmp .row:last-child{border:0}
+.cmp .row span:first-child{color:var(--text-3)}
+.delta{font-size:12px;font-weight:800;padding:1px 6px;border-radius:4px;margin-left:6px}
+.delta.up{background:var(--danger-50);color:var(--danger-600)}
+.delta.down{background:var(--success-50);color:var(--success-600)}
+.delta.flat{background:var(--surface-2);color:var(--text-3)}
+.diff-hl{background:linear-gradient(transparent 60%,color-mix(in srgb,var(--accent-500) 28%,transparent) 60%);font-weight:700}
+
+/* Global error bar / toast / skeleton */
+.netbar{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--gray-900);color:#fff;padding:10px 16px;border-radius:var(--r-md);font-size:14px;font-weight:600;flex-wrap:wrap}
+.toast{display:inline-flex;align-items:center;gap:10px;background:var(--gray-900);color:#fff;padding:12px 16px;border-radius:var(--r-md);font-size:14px;box-shadow:var(--e3)}
+.skel{background:linear-gradient(90deg,var(--surface-2) 25%,var(--gray-200) 37%,var(--surface-2) 63%);background-size:400% 100%;animation:sk 1.4s ease infinite;border-radius:var(--r-sm)}
+@keyframes sk{0%{background-position:100% 50%}100%{background-position:0 50%}}
+.ai-loading{display:flex;flex-direction:column;align-items:center;gap:12px;padding:28px;text-align:center}
+.ai-dots{display:flex;gap:6px}
+.ai-dots i{width:10px;height:10px;border-radius:50%;background:var(--action);animation:bob 1s infinite var(--ease)}
+.ai-dots i:nth-child(2){animation-delay:.15s;background:var(--primary-400)}
+.ai-dots i:nth-child(3){animation-delay:.3s;background:var(--accent-500)}
+@keyframes bob{0%,100%{transform:translateY(0);opacity:.6}50%{transform:translateY(-6px);opacity:1}}
+
+/* Phone frame for templates */
+.phone{width:100%;max-width:380px;background:var(--bg);border:10px solid var(--gray-900);border-radius:36px;overflow:hidden;box-shadow:var(--e3);margin:0 auto}
+.phone .scr{padding:14px;display:flex;flex-direction:column;gap:12px;max-height:720px;overflow:auto}
+.phone .appbar{display:flex;align-items:center;justify-content:space-between;font-weight:800;font-size:17px;padding:4px 2px}
+.phone .sheet{position:sticky;bottom:0;background:linear-gradient(transparent,var(--bg) 22%);padding-top:18px;display:flex;gap:8px}
+.phone .sheet .btn{flex:1}
+.admin{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden}
+.admin .top{display:flex;justify-content:space-between;align-items:center;padding:14px 20px;border-bottom:1px solid var(--border);background:var(--surface-2);font-weight:700;flex-wrap:wrap;gap:8px}
+.admin .body{padding:20px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.admin .body .full{grid-column:1/-1}
+
+/* Do / Don't */
+.dd{border-radius:var(--r-lg);overflow:hidden;border:1px solid var(--border);background:var(--surface)}
+.dd .demo{padding:20px;background:var(--surface-2);min-height:120px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px}
+.dd .cap{padding:14px 16px;font-size:14px;border-top:4px solid}
+.dd.do .cap{border-color:var(--success-600)}
+.dd.dont .cap{border-color:var(--danger-600)}
+.dd .cap b{display:flex;align-items:center;gap:6px;margin-bottom:4px}
+.dd.do .cap b{color:var(--success-600)} .dd.dont .cap b{color:var(--danger-600)}
+
+.check li{margin:6px 0}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0}
+
+/* Responsive */
+@media (max-width:1080px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr}
+  .toc{position:static;height:auto;border-right:0;border-bottom:1px solid var(--border);padding:16px}
+  .toc ol{display:flex;flex-wrap:wrap;gap:4px}.toc .grp{display:none}.theme-toggle{width:auto;margin-top:12px}
+  main{padding:24px 16px 48px}
+  h1{font-size:30px}h2{font-size:23px}
+  .hero{padding:24px}
+}
+@media (max-width:640px){
+  .g2,.g3,.g4{grid-template-columns:1fr}
+  .type-row{grid-template-columns:1fr;gap:4px}
+  .cmp{grid-template-columns:1fr}.cmp .arrow{transform:rotate(90deg);height:36px}
+  .admin .body{grid-template-columns:1fr}
+  .hero svg.deco{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- 공용 SVG 아이콘 스프라이트 (stroke 1.75, 24 그리드, round cap) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3.5L2.8 19.5h18.4L12 3.5z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M12 10v4.2M12 17.2v.1" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-block" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M8 10.5V8a4 4 0 018 0v2.5" fill="none" stroke="currentColor" stroke-width="1.9"/></symbol>
+    <symbol id="i-hourglass" viewBox="0 0 24 24"><path d="M7 3.5h10M7 20.5h10M8 3.5c0 5 8 5 8 8.5s-8 3.5-8 8.5M16 3.5c0 5-8 5-8 8.5s8 3.5 8 8.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-bus" viewBox="0 0 24 24"><rect x="4.5" y="3.5" width="15" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4.5 11h15M8 20.5v-3M16 20.5v-3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="8.5" cy="14.3" r="1" fill="currentColor"/><circle cx="15.5" cy="14.3" r="1" fill="currentColor"/></symbol>
+    <symbol id="i-walk" viewBox="0 0 24 24"><circle cx="13" cy="4.5" r="1.8" fill="currentColor"/><path d="M10 21l2.5-6.5L15 17v4M12.5 14.5l.8-5.2-3.3 1.2-1.5 3.5M13.3 9.3l2.2 2.7 3 .8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-car" viewBox="0 0 24 24"><path d="M4 16.5V12l2-5h12l2 5v4.5M4 16.5h16M6.5 19.5v-3M17.5 19.5v-3M4 12h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-indoor" viewBox="0 0 24 24"><path d="M3.5 11L12 4l8.5 7M6 9.5v10h12v-10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-outdoor" viewBox="0 0 24 24"><path d="M12 3.5l-6 9h3.5L6 18h12l-3.5-5.5H18l-6-9zM12 18v3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+    <symbol id="i-rain" viewBox="0 0 24 24"><path d="M7 15.5a4 4 0 01-.5-8 5.5 5.5 0 0110.6 1.3A3.4 3.4 0 0117 15.5H7z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M8.5 18.5l-1 2M12.5 18.5l-1 2M16.5 18.5l-1 2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+    <symbol id="i-won" viewBox="0 0 24 24"><path d="M4 6l3.5 12L12 8l4.5 10L20 6M3.5 11h17M3.5 14h17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8L12 3.2z" fill="currentColor"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><path d="M6.5 3.5h3l1.5 4.5-2 1.5a11 11 0 005.5 5.5l1.5-2 4.5 1.5v3a2 2 0 01-2 2A16 16 0 014.5 5.5a2 2 0 012-2z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 11-2.2-5.3M19.5 4v4.5H15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-swap" viewBox="0 0 24 24"><path d="M7 4L3.5 7.5 7 11M3.5 7.5h13M17 13l3.5 3.5L17 20M20.5 16.5h-13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0113 0C18.5 15.4 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="12" cy="10" r="2.3" fill="none" stroke="currentColor" stroke-width="1.9"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.3" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M3 19.5c.6-3.4 3-5 6-5s5.4 1.6 6 5M15.5 4.9a3.2 3.2 0 010 6.2M17.5 14.7c1.9.6 3.1 2.2 3.5 4.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3zM18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2z" fill="currentColor"/></symbol>
+    <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M3 3l18 18M8.5 16.5a5 5 0 017 0M5 12.5a10 10 0 015-2.6M14.5 10a10 10 0 014.5 2.5M2 8.8a15 15 0 015.5-3.1M12 5a15 15 0 0110 3.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="12" cy="20" r="1.2" fill="currentColor"/></symbol>
+  </defs>
+</svg>
+
+<div class="layout">
+<nav class="toc" aria-label="목차">
+  <div class="brand">
+    <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#2B6BF3"/><path d="M7 21c3-7 6-9 9-5s6 2 9-5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="7" cy="21" r="2.6" fill="#FF6B4A"/><circle cx="25" cy="11" r="2.6" fill="#fff"/></svg>
+    하루코스 DS
+  </div>
+  <div class="grp">분석</div>
+  <ol>
+    <li><a href="#overview">개요</a></li>
+    <li><a href="#proposals">레퍼런스 3안</a></li>
+    <li><a href="#analysis">비교 분석·선정</a></li>
+  </ol>
+  <div class="grp">Foundation</div>
+  <ol>
+    <li><a href="#principles">디자인 원칙</a></li>
+    <li><a href="#color">컬러</a></li>
+    <li><a href="#type">타이포그래피</a></li>
+    <li><a href="#space">간격·모서리·그림자</a></li>
+    <li><a href="#icon">아이콘</a></li>
+    <li><a href="#motion">모션</a></li>
+  </ol>
+  <div class="grp">Components</div>
+  <ol>
+    <li><a href="#button">버튼·비활성 사유</a></li>
+    <li><a href="#form">입력 컨트롤</a></li>
+    <li><a href="#badge">배지·태그</a></li>
+    <li><a href="#c1">C1 진행 레일</a></li>
+    <li><a href="#c2">C2 게이트 차단 블록</a></li>
+    <li><a href="#c3">C3 코스 카드·이동 구간</a></li>
+    <li><a href="#compare">전후 비교</a></li>
+    <li><a href="#feedback">로딩·오류 피드백</a></li>
+  </ol>
+  <div class="grp">Patterns</div>
+  <ol>
+    <li><a href="#templates">화면 템플릿</a></li>
+    <li><a href="#voice">UX 라이팅</a></li>
+    <li><a href="#a11y">접근성</a></li>
+    <li><a href="#dodont">Do / Don't</a></li>
+    <li><a href="#tokens">토큰 내보내기</a></li>
+  </ol>
+  <button class="btn btn-tertiary btn-sm theme-toggle" id="themeBtn" type="button">다크 모드로 보기</button>
+</nav>
+
+<main>
+<!-- ================= 0. OVERVIEW ================= -->
+<section class="doc" id="overview">
+  <div class="hero">
+    <div class="eyebrow">SD_04 · Style Guide · v1.0 · 2026-10-17</div>
+    <h1>하루코스 디자인 시스템</h1>
+    <p class="lead">AI 맞춤 하루코스 추천 시스템의 시각·상호작용 규칙입니다. SD_02 UI/UX 설계서의 원칙 U1~U6, 공통 컴포넌트 C1~C3, 게이트 G0~G4 사상표를 화면에서 쓸 수 있는 토큰과 컴포넌트로 옮겼습니다.</p>
+    <div class="meta">
+      <span class="badge b-info">원천: SD_01 · SD_02 · SD_03 · UC_00~07</span>
+      <span class="badge b-neutral">대상 화면 S1~S8</span>
+      <span class="badge b-success">WCAG 2.1 AA 대비 검증</span>
+      <span class="badge b-neutral">Light / Dark</span>
+    </div>
+    <svg class="deco" width="300" height="200" viewBox="0 0 300 200" aria-hidden="true">
+      <path d="M20 170 C 80 40, 140 200, 190 90 S 270 60, 285 30" fill="none" stroke="#2B6BF3" stroke-width="4" stroke-dasharray="2 10" stroke-linecap="round"/>
+      <circle cx="20" cy="170" r="12" fill="#FF6B4A"/><circle cx="110" cy="112" r="10" fill="#2B6BF3"/><circle cx="190" cy="90" r="10" fill="#2B6BF3"/><circle cx="285" cy="30" r="12" fill="#1A1D23"/>
+    </svg>
+  </div>
+
+  <h3>이 서비스의 UI가 풀어야 할 문제</h3>
+  <div class="grid g4">
+    <div class="panel"><b>① 조건이 많다</b><p class="small muted">지역·방문일·시간대·예산·동행자·취향 4종·이동수단. 한 화면에 몰아넣으면 이탈한다. 묶음 단위로 잘라 입력하게 한다.</p></div>
+    <div class="panel"><b>② 돈이 걸려 있다</b><p class="small muted">예산 이내 구성(BR-COURSE-02), 초과 고지(BR-MOD-01). 남은 예산을 언제나 보여 줘야 한다(U2).</p></div>
+    <div class="panel"><b>③ 계획이 바뀐다</b><p class="small muted">날씨·휴무·교통 변동으로 코스가 재구성된다. 무엇이 바뀌었는지 전후를 나란히 보여 준다(U4·U6).</p></div>
+    <div class="panel"><b>④ 막히는 지점이 있다</b><p class="small muted">G0~G4 다섯 게이트. 사라지는 토스트가 아니라 비활성 버튼과 사유, 해제 방법으로 막는다(U1·U5).</p></div>
+  </div>
+</section>
+
+<!-- ================= 1. PROPOSALS ================= -->
+<section class="doc" id="proposals">
+  <div class="eyebrow">Part 1 · Reference</div>
+  <h2>이 서비스에 맞는 UI/UX 레퍼런스 3안</h2>
+  <p>설계 문서에서 뽑은 다섯 가지 요구(조건 입력, 예산 상시 표시, 동선·이동 구간, 실시간 재구성, 게이트 차단)를 기준으로 레퍼런스를 골랐습니다. 아래 색 견본은 각 서비스의 분위기를 설명하기 위한 근사치입니다. 실제 브랜드 자산은 쓰지 않습니다.</p>
+
+  <div class="grid g3" style="margin-top:var(--s6)">
+    <article class="panel prop win">
+      <span class="rank badge b-info">선정</span>
+      <div class="eyebrow">Proposal A</div>
+      <h3 style="margin:0">토스 (Toss) 스타일</h3>
+      <div class="muted small">핀테크 · 한국어 UI의 기준점</div>
+      <div class="sw" aria-hidden="true"><i style="background:#2B6BF3"></i><i style="background:#1A1D23"></i><i style="background:#EEF0F3"></i><i style="background:#FFFFFF"></i><i style="background:#E5483A"></i></div>
+      <ul>
+        <li><b>한 화면 한 질문</b>: 많은 입력을 단계로 쪼개고, 하단 고정 CTA 하나로 다음 단계를 진행</li>
+        <li>큰 숫자와 짧은 문장으로 <b>금액을 먼저</b> 보여 줌. 남은 금액 막대가 익숙함</li>
+        <li>버튼을 비활성화하면 그 아래에 이유를 붙이는 관례</li>
+        <li>회색 바탕 위 흰 카드, 넉넉한 여백, Pretendard 계열 한글 타이포</li>
+      </ul>
+      <div class="small"><b>약점</b> <span class="muted">— 지도·동선 같은 공간 정보 표현 사례가 적다. 여행의 설렘이 부족하다.</span></div>
+    </article>
+
+    <article class="panel prop">
+      <span class="rank badge b-neutral">2위</span>
+      <div class="eyebrow">Proposal B</div>
+      <h3 style="margin:0">Wanderlog / 트리플 계열 여행 플래너</h3>
+      <div class="muted small">일정표 + 지도 분할 · 여행 도메인</div>
+      <div class="sw" aria-hidden="true"><i style="background:#F2545B"></i><i style="background:#1F2A44"></i><i style="background:#FFF6EC"></i><i style="background:#3DB39E"></i><i style="background:#FFFFFF"></i></div>
+      <ul>
+        <li>세로 <b>타임라인</b>에 장소 카드와 이동 구간을 번갈아 배치</li>
+        <li>지도와 일정이 서로 연동되고 핀 번호가 카드 순서와 같음</li>
+        <li>사진이 큰 장소 카드로 <b>여행의 설렘</b>을 전달</li>
+        <li>드래그로 순서 변경, 체류시간 편집</li>
+      </ul>
+      <div class="small"><b>약점</b> <span class="muted">— 예산·차단·검수 같은 "규칙형" 상태 표현이 약하다. 정보 밀도가 높아 모바일에서 복잡하다.</span></div>
+    </article>
+
+    <article class="panel prop">
+      <span class="rank badge b-neutral">3위</span>
+      <div class="eyebrow">Proposal C</div>
+      <h3 style="margin:0">Citymapper 스타일</h3>
+      <div class="muted small">실시간 교통 · 변동 대응</div>
+      <div class="sw" aria-hidden="true"><i style="background:#2BB673"></i><i style="background:#111111"></i><i style="background:#FFD200"></i><i style="background:#F5F5F5"></i><i style="background:#FF4F4F"></i></div>
+      <ul>
+        <li>이동수단별 색과 아이콘으로 <b>구간</b>을 한눈에 구분</li>
+        <li>지연·운휴 같은 <b>실시간 변동</b>을 경로 위에 바로 표시하고 대안 경로를 나란히 제시</li>
+        <li>"지금 출발하면" 같은 시간 중심의 문구</li>
+      </ul>
+      <div class="small"><b>약점</b> <span class="muted">— 교통 앱에 특화된 고밀도 UI. 취향 입력, 평가, 관리자 화면에 옮겨 쓸 패턴이 없다.</span></div>
+    </article>
+  </div>
+</section>
+
+<!-- ================= 2. ANALYSIS ================= -->
+<section class="doc" id="analysis">
+  <div class="eyebrow">Part 2 · Analysis</div>
+  <h2>비교 분석과 선정 근거</h2>
+  <p>SD_02의 설계 원칙 6개, 화면 성격(입력 폼·결과 허브·편집·트랜잭션·알림·관리) 그리고 한국어 사용성으로 점수를 매겼습니다. 5점 만점이고, 가중치는 우선순위 High 기능에 걸린 원칙을 높게 두었습니다.</p>
+
+  <div class="scroll-x" style="margin-top:var(--s4)">
+  <table class="t matrix">
+    <thead><tr><th>평가 기준</th><th>근거</th><th>가중치</th><th>A 토스</th><th>B 여행 플래너</th><th>C Citymapper</th></tr></thead>
+    <tbody>
+      <tr><td>U1 게이트 = 비활성 + 사유 + 해제</td><td>G0~G4, §12</td><td class="c">×3</td><td class="c">5</td><td class="c">2</td><td class="c">3</td></tr>
+      <tr><td>U2 잔여 예산 상시 표시</td><td>BR-COURSE-02, BR-MOD-01</td><td class="c">×3</td><td class="c">5</td><td class="c">3</td><td class="c">1</td></tr>
+      <tr><td>U3 이동 구간 수단·시간·거리</td><td>BR-COURSE-01</td><td class="c">×2</td><td class="c">2</td><td class="c">4</td><td class="c">5</td></tr>
+      <tr><td>U4 장소 단위 날씨 피드백</td><td>BR-RT-01</td><td class="c">×2</td><td class="c">3</td><td class="c">3</td><td class="c">4</td></tr>
+      <tr><td>U5 해제 주체별 표현 (검수 중)</td><td>G3</td><td class="c">×1</td><td class="c">5</td><td class="c">2</td><td class="c">2</td></tr>
+      <tr><td>U6 변경 전후 비교</td><td>UC02-5, UC04-4</td><td class="c">×2</td><td class="c">4</td><td class="c">3</td><td class="c">4</td></tr>
+      <tr><td>다조건 입력 폼 (S1·S6·S7·S8)</td><td>P1 1.1, P0</td><td class="c">×2</td><td class="c">5</td><td class="c">3</td><td class="c">1</td></tr>
+      <tr><td>여행 감성·장소 매력 전달</td><td>Intent [가치제안]</td><td class="c">×1</td><td class="c">2</td><td class="c">5</td><td class="c">2</td></tr>
+      <tr><td>한국어 타이포·국내 사용자 친숙도</td><td>서비스 지역 = 국내</td><td class="c">×1</td><td class="c">5</td><td class="c">4</td><td class="c">2</td></tr>
+      <tr style="background:var(--action-soft)"><td><b>가중 합계 (최대 85)</b></td><td></td><td></td><td class="c" style="color:var(--action-text)">70</td><td class="c">52</td><td class="c">46</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="grid g2" style="margin-top:var(--s6)">
+    <div class="panel">
+      <h4 style="margin-top:0">결론: A(토스)를 뼈대로, B·C에서 두 패턴만 빌린다</h4>
+      <p class="small">이 서비스의 화면 8개 중 6개(S1·S3·S4·S6·S7·S8)가 입력이나 확인 화면이고, 설계서가 가장 강하게 요구하는 것은 <b>"막아야 할 때 확실히 막고, 왜 막았는지 말하라"</b>(U1·U5)와 <b>"돈을 늘 보여 줘라"</b>(U2)입니다. 이 두 가지는 토스식 언어가 가장 잘 풉니다.</p>
+      <p class="small">빈 곳은 두 군데입니다. 코스 결과(S2)의 <b>세로 타임라인과 사진 카드</b>는 B에서, 이동 구간의 <b>수단별 색·선 모양</b>과 변동 시 <b>대안 나란히 보기</b>는 C에서 가져옵니다.</p>
+    </div>
+    <div class="panel">
+      <h4 style="margin-top:0">차용 지도</h4>
+      <div class="score">
+        <span>A 토스 → 토큰·타이포·버튼·폼·C1·C2·라이팅</span><span>70%</span><div class="bar"><b style="width:70%"></b></div>
+        <span>B 여행 플래너 → C3 카드·타임라인·사진 썸네일</span><span>20%</span><div class="bar"><b style="width:20%;background:var(--accent-500)"></b></div>
+        <span>C Citymapper → 이동 구간·변동 비교</span><span>10%</span><div class="bar"><b style="width:10%;background:var(--outdoor-600)"></b></div>
+      </div>
+      <p class="small muted" style="margin-top:12px">브랜드 차별화: 토스 블루와 겹치지 않도록 채도를 낮춘 <b>하루 블루 #2B6BF3</b>를 쓰고, 코스의 출발점과 하이라이트에 <b>노을 코랄 #FF6B4A</b>를 더해 "하루"의 따뜻함을 줍니다.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 3. PRINCIPLES ================= -->
+<section class="doc" id="principles">
+  <div class="eyebrow">Foundation</div>
+  <h2>디자인 원칙</h2>
+  <p>SD_02 §1의 U1~U6을 시각 언어 네 가지로 묶었습니다. 결정이 애매하면 위에서부터 우선합니다.</p>
+  <div class="grid g4">
+    <div class="panel"><span class="ref">U1 · U5</span><h4>막을 땐 벽처럼</h4><p class="small muted">게이트는 반드시 버튼을 비활성화한다. 사유와 해제 주체, 다음 행동을 같은 자리에 보여 준다. 사용자가 풀 수 없는 차단에는 버튼을 두지 않는다.</p></div>
+    <div class="panel"><span class="ref">U2</span><h4>돈은 늘 보이게</h4><p class="small muted">S1~S6 상단의 진행 레일에서 남은 예산이 사라지지 않는다. 금액은 tabular 숫자에 굵게, 단위 "원"은 한 단계 작게 쓴다.</p></div>
+    <div class="panel"><span class="ref">U3 · U4</span><h4>장소와 길을 한 줄로</h4><p class="small muted">장소 카드와 이동 구간을 세로로 번갈아 놓는다. 실내·실외와 날씨 경고는 장소 카드 안에서 표시한다.</p></div>
+    <div class="panel"><span class="ref">U6</span><h4>바뀌면 나란히</h4><p class="small muted">수정과 재구성은 항상 "전 → 후" 두 칸으로 보여 주고, 증감은 색과 부호(+/−)로 함께 표시한다.</p></div>
+  </div>
+</section>
+
+<!-- ================= 4. COLOR ================= -->
+<section class="doc" id="color">
+  <div class="eyebrow">Foundation</div>
+  <h2>컬러</h2>
+  <p>색은 세 층으로 나눕니다. <b>Primitive</b>(원색 값) → <b>Semantic</b>(용도 별칭) → <b>Component</b>(컴포넌트가 실제로 참조하는 값). 화면 코드는 Semantic 이상만 참조합니다. 다크 모드는 Semantic 층만 바꿉니다.</p>
+
+  <h3>Primary · 하루 블루</h3>
+  <div class="ramp" aria-label="Primary 램프">
+    <div style="background:#EEF4FF;color:#1D4ED8">50</div><div style="background:#DCE8FF;color:#1D4ED8">100</div><div style="background:#B7CFFF;color:#173FA8">200</div><div style="background:#5B8CF7;color:#fff">400</div><div style="background:#2B6BF3;color:#fff">500</div><div style="background:#1E5BD8;color:#fff">600</div><div style="background:#1D4ED8;color:#fff">700</div><div style="background:#173FA8;color:#fff">800</div>
+  </div>
+  <p class="spec">500 = 주요 버튼 배경, 진행 레일 현재 단계 · 600 = hover · 700 = 흰 배경 위 링크·강조 텍스트 · 50 = 선택 상태 배경</p>
+
+  <h3>Semantic · 상태 규약 (SD_02 §13-1)</h3>
+  <p class="small muted">색만으로 구분하지 않습니다. 모든 상태색에는 정해진 기호 모양이 같이 붙습니다.</p>
+  <div class="grid g4">
+    <div class="sw-card"><div class="chip" style="background:#13795B;color:#fff"><svg class="ic"><use href="#i-check"/></svg>&nbsp;Success</div><div class="info"><b>success-600 #13795B</b>정상·완료 · 체크 기호<br>흰 배경 대비 5.37 · 50 배경 대비 4.82</div></div>
+    <div class="sw-card"><div class="chip" style="background:#2B6BF3;color:#fff"><svg class="ic"><use href="#i-arrow"/></svg>&nbsp;Current</div><div class="info"><b>primary-500 #2B6BF3</b>진행 중·현재 · 파란 강조 배경<br>흰 글자 대비 4.67</div></div>
+    <div class="sw-card"><div class="chip" style="background:#F08C00;color:#1A1D23"><svg class="ic"><use href="#i-warn"/></svg>&nbsp;Warning</div><div class="info"><b>warning-600 #B54708</b> (텍스트) / 500 #F08C00 (아이콘)<br>예산 초과·날씨 경고 · 삼각 기호 · 대비 5.43</div></div>
+    <div class="sw-card"><div class="chip" style="background:#C8321E;color:#fff"><svg class="ic"><use href="#i-block"/></svg>&nbsp;Blocked</div><div class="info"><b>danger-600 #C8321E</b>게이트 차단·유효성 오류 · 원형 금지 기호<br>흰 배경 대비 5.34</div></div>
+  </div>
+
+  <h3>Domain · 실내/실외 · 이동수단</h3>
+  <div class="grid g4">
+    <div class="sw-card"><div class="chip" style="background:#F2EEFF;color:#5B3FD9"><svg class="ic"><use href="#i-indoor"/></svg>&nbsp;실내</div><div class="info"><b>indoor-600 #5B3FD9 / 50 #F2EEFF</b>대비 5.84</div></div>
+    <div class="sw-card"><div class="chip" style="background:#E6F6F4;color:#0B7A6E"><svg class="ic"><use href="#i-outdoor"/></svg>&nbsp;실외</div><div class="info"><b>outdoor-600 #0B7A6E / 50 #E6F6F4</b>대비 4.69</div></div>
+    <div class="sw-card"><div class="chip" style="background:#2B6BF3;color:#fff"><svg class="ic"><use href="#i-bus"/></svg>&nbsp;대중교통</div><div class="info"><b>transit = primary-500</b>실선 3px</div></div>
+    <div class="sw-card"><div class="chip" style="background:#0B7A6E;color:#fff"><svg class="ic"><use href="#i-walk"/></svg>&nbsp;도보 / <svg class="ic"><use href="#i-car"/></svg>&nbsp;자동차</div><div class="info"><b>walk #0B7A6E 점선 · car #4B5563 파선</b>선 모양으로도 구분</div></div>
+  </div>
+
+  <h3>Neutral &amp; Accent</h3>
+  <div class="ramp">
+    <div style="background:#F7F8FA;color:#4B5563">50</div><div style="background:#EEF0F3;color:#4B5563">100</div><div style="background:#E5E7EB;color:#4B5563">200</div><div style="background:#D1D5DB;color:#1A1D23">300</div><div style="background:#9AA1AC;color:#1A1D23">400</div><div style="background:#6B7280;color:#fff">500</div><div style="background:#4B5563;color:#fff">700</div><div style="background:#1A1D23;color:#fff">900</div><div style="background:#FF6B4A;color:#fff">accent</div>
+  </div>
+  <p class="spec">본문 gray-900 (16.88:1) · 보조 gray-700 (7.56:1) · 캡션 gray-500 (4.83:1) · 비활성 gray-400 — 비활성 컨트롤은 WCAG 1.4.3 예외지만, 사유 툴팁으로 정보를 보완합니다. · <b>accent-500 코랄은 텍스트에 쓰지 않습니다</b> (대비 2.82). 출발점 핀, 하이라이트 밑줄, 일러스트 전용.</p>
+
+  <h3>대비 검증표 <span class="ref">미해결 §14-8 해소</span></h3>
+  <div class="scroll-x"><table class="t">
+    <thead><tr><th>전경</th><th>배경</th><th>대비</th><th>기준</th><th>용도</th></tr></thead>
+    <tbody class="num">
+      <tr><td>#FFFFFF</td><td>#2B6BF3</td><td>4.67 : 1</td><td><span class="badge b-success">AA</span></td><td>주요 버튼 글자</td></tr>
+      <tr><td>#1D4ED8</td><td>#EEF4FF</td><td>6.07 : 1</td><td><span class="badge b-success">AA</span></td><td>보조 버튼, 선택 칩</td></tr>
+      <tr><td>#13795B</td><td>#E8F6EF</td><td>4.82 : 1</td><td><span class="badge b-success">AA</span></td><td>성공 배지</td></tr>
+      <tr><td>#B54708</td><td>#FFF5E6</td><td>5.03 : 1</td><td><span class="badge b-success">AA</span></td><td>경고 배지·블록</td></tr>
+      <tr><td>#C8321E</td><td>#FEF1EE</td><td>4.84 : 1</td><td><span class="badge b-success">AA</span></td><td>차단 블록 텍스트</td></tr>
+      <tr><td>#6B7280</td><td>#F7F8FA</td><td>4.55 : 1</td><td><span class="badge b-success">AA</span></td><td>배경 위 캡션</td></tr>
+      <tr><td>#6EA2FF</td><td>#14171C</td><td>7.08 : 1</td><td><span class="badge b-success">AAA</span></td><td>다크 모드 강조</td></tr>
+      <tr><td>#FF6B4A</td><td>#FFFFFF</td><td>2.82 : 1</td><td><span class="badge b-danger">불가</span></td><td>텍스트 금지 · 장식 전용</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ================= 5. TYPE ================= -->
+<section class="doc" id="type">
+  <div class="eyebrow">Foundation</div>
+  <h2>타이포그래피</h2>
+  <p>서체는 <b>Pretendard Variable</b> 하나만 씁니다(OFL, 한·영 고른 메트릭). 대체 서체는 Apple SD Gothic Neo → Noto Sans KR 순입니다. 한글은 <code>word-break: keep-all</code>로 어절 단위로 줄을 바꾸고, 자간은 크기가 클수록 좁힙니다. 금액·시간·거리에는 <code>font-variant-numeric: tabular-nums</code>를 씁니다.</p>
+  <div class="panel" style="margin-top:var(--s4)">
+    <div class="type-row"><div class="k"><b>Display</b>32 / 1.3 / 800 / −0.03em</div><div style="font-size:32px;font-weight:800;letter-spacing:-.03em;line-height:1.3">오늘, 성수동에서 하루</div></div>
+    <div class="type-row"><div class="k"><b>Title 1</b>24 / 1.35 / 700 / −0.025em</div><div style="font-size:24px;font-weight:700;letter-spacing:-.025em">어떤 하루를 보내고 싶으세요?</div></div>
+    <div class="type-row"><div class="k"><b>Title 2</b>20 / 1.4 / 700</div><div style="font-size:20px;font-weight:700">추천 코스 3곳 · 총 6시간 30분</div></div>
+    <div class="type-row"><div class="k"><b>Headline</b>17 / 1.45 / 700</div><div style="font-size:17px;font-weight:700">AA한정식</div></div>
+    <div class="type-row"><div class="k"><b>Body 1</b>15 / 1.6 / 400</div><div style="font-size:15px">비가 오면 실내 장소를 먼저 추천해 드려요. 실외 장소는 실내로 바꿀 수 있게 알려 드릴게요.</div></div>
+    <div class="type-row"><div class="k"><b>Body 2</b>14 / 1.55 / 500</div><div style="font-size:14px;font-weight:500;color:var(--text-2)">체류 60분 · 15,000원 · 미예약</div></div>
+    <div class="type-row"><div class="k"><b>Caption</b>13 / 1.45 / 500</div><div style="font-size:13px;font-weight:500;color:var(--text-3)">대중교통 15분 · 2.3km</div></div>
+    <div class="type-row"><div class="k"><b>Label</b>12 / 1.3 / 700</div><div style="font-size:12px;font-weight:700">실내 · 예약가능 · 날씨주의</div></div>
+    <div class="type-row"><div class="k"><b>Money</b>28 / 800 / tnum<br>단위는 17 / 600</div><div class="num" style="font-size:28px;font-weight:800;letter-spacing:-.02em">145,000<span style="font-size:17px;font-weight:600;margin-left:2px">원</span> <span style="font-size:15px;font-weight:500;color:var(--text-3)">/ 150,000원</span></div></div>
+  </div>
+  <h4>숫자 표기 규칙</h4>
+  <div class="scroll-x"><table class="t">
+    <thead><tr><th>대상</th><th>표기</th><th>예</th><th>금지</th></tr></thead>
+    <tbody>
+      <tr><td>금액</td><td>천 단위 쉼표 + "원", 0원은 "무료"</td><td class="num">15,000원 · 무료</td><td>₩15000, 15000원, 1.5만원</td></tr>
+      <tr><td>증감</td><td>부호 필수 + 색 + 배지</td><td class="num">+10,000원 · −3분</td><td>부호 없는 색만 표시</td></tr>
+      <tr><td>시간(소요)</td><td>60분 미만은 "분", 이상은 "시간 분"</td><td class="num">45분 · 1시간 30분</td><td>90분, 1.5h</td></tr>
+      <tr><td>시각</td><td>24시간제 HH:MM</td><td class="num">12:00 · 21:00</td><td>오후 9시 (입력 드롭다운 라벨은 허용)</td></tr>
+      <tr><td>거리</td><td>1km 미만 m, 이상 소수 1자리 km</td><td class="num">800m · 2.3km</td><td>0.8km, 2300m</td></tr>
+      <tr><td>평점</td><td>소수 1자리 + 별</td><td class="num">★ 4.3</td><td>4.30, 86점</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ================= 6. SPACE ================= -->
+<section class="doc" id="space">
+  <div class="eyebrow">Foundation</div>
+  <h2>간격 · 모서리 · 그림자</h2>
+  <div class="grid g3">
+    <div class="panel">
+      <h4 style="margin-top:0">Spacing (4pt 그리드)</h4>
+      <div class="sp"><i style="width:4px"></i>s1 · 4 — 아이콘·글자 사이</div>
+      <div class="sp"><i style="width:8px"></i>s2 · 8 — 배지 묶음, 칩 간격</div>
+      <div class="sp"><i style="width:12px"></i>s3 · 12 — 카드 내부 묶음 간</div>
+      <div class="sp"><i style="width:16px"></i>s4 · 16 — 카드 패딩, 모바일 좌우 여백</div>
+      <div class="sp"><i style="width:24px"></i>s6 · 24 — 섹션 내부 블록 간</div>
+      <div class="sp"><i style="width:32px"></i>s8 · 32 — 폼 그룹 간</div>
+      <div class="sp"><i style="width:48px"></i>s12 · 48 — 섹션 간</div>
+    </div>
+    <div class="panel">
+      <h4 style="margin-top:0">Radius</h4>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <div class="rd" style="border-radius:6px">xs 6</div><div class="rd" style="border-radius:8px">sm 8</div><div class="rd" style="border-radius:12px">md 12</div><div class="rd" style="border-radius:16px">lg 16</div><div class="rd" style="border-radius:24px">xl 24</div>
+      </div>
+      <p class="spec">배지 xs · 소형 버튼·툴팁 sm · 버튼·입력 md · 카드·블록 lg · 바텀시트 xl · 칩·스텝 full</p>
+    </div>
+    <div class="panel" style="background:var(--surface-2)">
+      <h4 style="margin-top:0">Elevation</h4>
+      <div class="grid" style="grid-template-columns:repeat(3,1fr);gap:10px">
+        <div class="el" style="box-shadow:var(--e1)">e1</div><div class="el" style="box-shadow:var(--e2)">e2</div><div class="el" style="box-shadow:var(--e3)">e3</div>
+      </div>
+      <p class="spec">e1 진행 레일·세그먼트 선택 · e2 카드 hover · e3 툴팁·토스트·바텀시트. 평소 카드는 그림자 없이 1px 테두리만 씁니다.</p>
+    </div>
+  </div>
+  <h4>레이아웃 그리드</h4>
+  <div class="scroll-x"><table class="t">
+    <thead><tr><th>구간</th><th>폭</th><th>컬럼</th><th>좌우 여백</th><th>적용</th></tr></thead>
+    <tbody>
+      <tr><td>Mobile</td><td>~599px</td><td>4</td><td>16px</td><td>사용자 S1~S6 기본. 하단 고정 CTA</td></tr>
+      <tr><td>Tablet</td><td>600~1023px</td><td>8</td><td>24px</td><td>S2 코스 + 지도 상하 분할</td></tr>
+      <tr><td>Desktop</td><td>1024px~</td><td>12 (최대 1200)</td><td>40px</td><td>S2 좌 코스 5칸 / 우 지도 7칸 · 관리자 S7·S8</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ================= 7. ICON ================= -->
+<section class="doc" id="icon">
+  <div class="eyebrow">Foundation</div>
+  <h2>아이콘</h2>
+  <p>24px 그리드, 선 두께 1.9px, 끝은 둥글게(round cap). 기본 크기는 20px, 배지 안에서는 14px입니다. 아이콘만 있는 버튼에는 반드시 <code>aria-label</code>을 붙입니다.</p>
+  <div class="grid g4" style="grid-template-columns:repeat(auto-fill,minmax(110px,1fr))">
+    <div class="panel" style="text-align:center;padding:16px"><svg class="ic" style="color:var(--success-600);width:28px;height:28px"><use href="#i-check"/></svg><div class="small">check · 완료</div></div>
+    <div class="panel" style="text-align:center;padding:16px"><svg class="ic" style="color:var(--warning-600);width:28px;height:28px"><use href="#i-warn"/></svg><div class="small">warn · 경고</div></div>
+    <div class="panel" style="text-align:center;padding:16px"><svg class="ic" style="color:var(--danger-600);width:28px;height:28px"><use href="#i-block"/></svg><div class="small">block · 차단</div></div>
+    <div class="panel" style="text-align:center;padding:16px"><svg class="ic" style="width:28px;height:28px"><use href="#i-hourglass"/></svg><div class="small">hourglass · 검수 중</div></div>
+    <div class="panel" style="text-align:center;padding:16px"><svg class="ic" style="width:28px;height:28px"><use href="#i-lock"/></svg><div class="small">lock · 비활성</div></div>
+    <div class="panel" style="text-align:center;padding:16px"><svg class="ic" style="color:var(--transit);width:28px;height:28px"><use href="#i-bus"/></svg><div class="small">bus · 대중교통</div></div>
+    <div class="panel" style="text-align:center;padding:16px"><svg class="ic" style="color:var(--walk);width:28px;height:28px"><use href="#i-walk"/></svg><div class="small">walk · 도보</div></div>
+    <div class="panel" style="text-align:center;padding:16px"><svg class="ic" style="color:var(--car);width:28px;height:28px"><use href="#i-car"/></svg><div class="small">car · 자동차</div></div>
+    <div class="panel" style="text-align:center;padding:16px"><svg class="ic" style="color:var(--indoor-600);width:28px;height:28px"><use href="#i-indoor"/></svg><div class="small">indoor · 실내</div></div>
+    <div class="panel" style="text-align:center;padding:16px"><svg class="ic" style="color:var(--outdoor-600);width:28px;height:28px"><use href="#i-outdoor"/></svg><div class="small">outdoor · 실외</div></div>
+    <div class="panel" style="text-align:center;padding:16px"><svg class="ic" style="width:28px;height:28px"><use href="#i-rain"/></svg><div class="small">rain · 우천</div></div>
+    <div class="panel" style="text-align:center;padding:16px"><svg class="ic" style="width:28px;height:28px"><use href="#i-clock"/></svg><div class="small">clock · 체류</div></div>
+    <div class="panel" style="text-align:center;padding:16px"><svg class="ic" style="width:28px;height:28px"><use href="#i-won"/></svg><div class="small">won · 비용</div></div>
+    <div class="panel" style="text-align:center;padding:16px"><svg class="ic" style="color:#F5B400;width:28px;height:28px"><use href="#i-star"/></svg><div class="small">star · 평점</div></div>
+    <div class="panel" style="text-align:center;padding:16px"><svg class="ic" style="width:28px;height:28px"><use href="#i-swap"/></svg><div class="small">swap · 장소 변경</div></div>
+    <div class="panel" style="text-align:center;padding:16px"><svg class="ic" style="width:28px;height:28px"><use href="#i-cal"/></svg><div class="small">cal · 예약</div></div>
+    <div class="panel" style="text-align:center;padding:16px"><svg class="ic" style="width:28px;height:28px"><use href="#i-phone"/></svg><div class="small">phone · 전화 예약</div></div>
+    <div class="panel" style="text-align:center;padding:16px"><svg class="ic" style="width:28px;height:28px"><use href="#i-refresh"/></svg><div class="small">refresh · 재시도</div></div>
+    <div class="panel" style="text-align:center;padding:16px"><svg class="ic" style="width:28px;height:28px"><use href="#i-pin"/></svg><div class="small">pin · 지역</div></div>
+    <div class="panel" style="text-align:center;padding:16px"><svg class="ic" style="width:28px;height:28px"><use href="#i-users"/></svg><div class="small">users · 동행자</div></div>
+    <div class="panel" style="text-align:center;padding:16px"><svg class="ic" style="color:var(--action);width:28px;height:28px"><use href="#i-sparkle"/></svg><div class="small">sparkle · AI</div></div>
+    <div class="panel" style="text-align:center;padding:16px"><svg class="ic" style="width:28px;height:28px"><use href="#i-wifi-off"/></svg><div class="small">wifi-off · 연결 끊김</div></div>
+  </div>
+</section>
+
+<!-- ================= 8. MOTION ================= -->
+<section class="doc" id="motion">
+  <div class="eyebrow">Foundation</div>
+  <h2>모션</h2>
+  <div class="scroll-x"><table class="t">
+    <thead><tr><th>토큰</th><th>값</th><th>용도</th></tr></thead>
+    <tbody>
+      <tr><td><code>--d-fast</code></td><td>120ms</td><td>버튼 눌림(scale .98), hover, 툴팁</td></tr>
+      <tr><td><code>--d-base</code></td><td>200ms</td><td>카드 펼침, 세그먼트 전환, 차단 블록 등장</td></tr>
+      <tr><td><code>--d-slow</code></td><td>320ms</td><td>예산 바 증감, 바텀시트, 코스 카드 순서 재배치</td></tr>
+      <tr><td><code>--ease</code></td><td>cubic-bezier(.2,.8,.2,1)</td><td>모든 전환의 기본 감속 곡선</td></tr>
+    </tbody>
+  </table></div>
+  <p class="small muted">규칙: 차단 블록은 흔들거나 깜빡이지 않습니다(불안 유발). 예산 바가 경고로 넘어갈 때만 색을 320ms 동안 바꿉니다. <code>prefers-reduced-motion</code>이 켜져 있으면 전부 끕니다.</p>
+</section>
+
+<!-- ================= 9. BUTTON ================= -->
+<section class="doc" id="button">
+  <div class="eyebrow">Components</div>
+  <h2>버튼과 비활성 사유</h2>
+  <p>한 화면에 Primary는 하나만 둡니다. 모바일에서는 하단에 고정하고 폭을 꽉 채웁니다. 비활성 버튼은 <code>disabled</code> 대신 <code>aria-disabled="true"</code>를 써서 포커스와 툴팁을 살립니다 <span class="ref">§12-2 규칙 2</span>.</p>
+  <div class="stage" style="margin-top:var(--s4)">
+    <button class="btn btn-primary" type="button">코스 생성 요청</button>
+    <button class="btn btn-secondary" type="button"><svg class="ic"><use href="#i-swap"/></svg>장소 변경</button>
+    <button class="btn btn-tertiary" type="button"><svg class="ic"><use href="#i-cal"/></svg>장소 예약</button>
+    <button class="btn btn-ghost" type="button">초기화</button>
+    <button class="btn btn-danger btn-sm" type="button">예약 취소</button>
+  </div>
+  <div class="stage" style="margin-top:var(--s3);padding-top:56px">
+    <span class="has-tip">
+      <button class="btn btn-primary" type="button" aria-disabled="true" aria-describedby="tip1"><svg class="ic ic-sm lock"><use href="#i-lock"/></svg>코스 생성 요청</button>
+      <span class="tip" role="tooltip" id="tip1">선택 지역의 등록 장소가 부족하여 코스 구성 불가</span>
+    </span>
+    <span class="has-tip">
+      <button class="btn btn-primary" type="button" aria-disabled="true" aria-describedby="tip2"><svg class="ic ic-sm lock"><use href="#i-lock"/></svg>평가 제출</button>
+      <span class="tip" role="tooltip" id="tip2">허위 리뷰 패턴이 감지되어 평가가 보류되었습니다. 관리자가 검수 중입니다.</span>
+    </span>
+    <span class="small muted">← 마우스를 올리거나 Tab으로 포커스하세요</span>
+  </div>
+  <div class="scroll-x" style="margin-top:var(--s4)"><table class="t">
+    <thead><tr><th>변형</th><th>높이</th><th>용도</th><th>예</th></tr></thead>
+    <tbody>
+      <tr><td>Primary</td><td>48 (lg 56)</td><td>화면의 단 하나의 전진 행동</td><td>코스 생성 요청, 변경 확정, 예약 확정, 대체 코스 승인, 평가 제출, 저장</td></tr>
+      <tr><td>Secondary</td><td>48</td><td>허브(S2)의 분기 행동, 게이트 해제 행동</td><td>장소 변경, 인근 지역 포함, 재시도, 직접 전화 예약</td></tr>
+      <tr><td>Tertiary</td><td>48 / 36</td><td>대안 경로, 복귀</td><td>다른 지역 선택, 원본 유지, 다른 장소 선택</td></tr>
+      <tr><td>Ghost</td><td>36</td><td>파괴적이지 않은 보조</td><td>초기화, 취소</td></tr>
+      <tr><td>Disabled</td><td>-</td><td>게이트 미통과. 자물쇠 아이콘 + 사유 툴팁 필수</td><td>[코스 생성 요청 (비활성)]</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ================= 10. FORM ================= -->
+<section class="doc" id="form">
+  <div class="eyebrow">Components</div>
+  <h2>입력 컨트롤</h2>
+  <p>S1의 조건은 성격에 따라 컨트롤을 정합니다. <b>여럿 고르기 = 칩</b>, <b>하나 고르기(선택지 4개 이하) = 세그먼트</b>, <b>하나 고르기(5개 이상) = 셀렉트</b>, <b>숫자 = 단위 붙은 입력</b>.</p>
+  <div class="grid g2" style="margin-top:var(--s4)">
+    <div class="panel" style="display:flex;flex-direction:column;gap:20px">
+      <div class="field"><label for="f-region">지역<span class="req" aria-hidden="true">*</span></label>
+        <select class="select" id="f-region"><option>서울 강남구</option><option>서울 성동구</option><option>전남 순천시</option></select>
+        <span class="help">지역을 바꾸면 장소 데이터가 충분한지 바로 확인해요 (G0)</span></div>
+      <div class="field"><span style="font-size:14px;font-weight:700">예산 기준</span>
+        <div class="seg" role="radiogroup" aria-label="예산 기준"><button role="radio" aria-checked="true" type="button">총예산</button><button role="radio" aria-checked="false" type="button">1인당</button></div></div>
+      <div class="field"><label for="f-budget">총예산</label>
+        <div class="input-affix"><input class="input num" id="f-budget" value="150,000" inputmode="numeric"><span>원</span></div></div>
+      <div class="field"><span style="font-size:14px;font-weight:700">이동수단</span>
+        <div class="seg" role="radiogroup" aria-label="이동수단"><button role="radio" aria-checked="true" type="button"><svg class="ic ic-sm"><use href="#i-bus"/></svg>대중교통</button><button role="radio" aria-checked="false" type="button"><svg class="ic ic-sm"><use href="#i-car"/></svg>자동차</button><button role="radio" aria-checked="false" type="button"><svg class="ic ic-sm"><use href="#i-walk"/></svg>도보</button></div></div>
+    </div>
+    <div class="panel" style="display:flex;flex-direction:column;gap:20px">
+      <div class="field"><span style="font-size:14px;font-weight:700">음식 (여러 개 선택)</span>
+        <div class="chip-group"><button class="chipx" aria-pressed="true" type="button">한식</button><button class="chipx" aria-pressed="false" type="button">양식</button><button class="chipx" aria-pressed="true" type="button">카페</button><button class="chipx" aria-pressed="false" type="button">일식</button></div></div>
+      <div class="field"><span style="font-size:14px;font-weight:700">활동</span>
+        <div class="chip-group"><button class="chipx" aria-pressed="false" type="button">전시</button><button class="chipx" aria-pressed="true" type="button">관광</button><button class="chipx" aria-pressed="false" type="button">쇼핑</button><button class="chipx" aria-pressed="true" type="button">산책</button></div></div>
+      <div class="field"><label for="f-close">영업 종료 (오류 상태 · S7 G4)</label>
+        <input class="input" id="f-close" value="09:00" aria-invalid="true" aria-describedby="f-close-e">
+        <span class="err" id="f-close-e"><svg class="ic ic-sm"><use href="#i-block"/></svg>종료시간(09:00)이 시작시간(10:00)보다 빨라요</span></div>
+      <div class="field"><label for="f-ro">매장명 (읽기 전용)</label><input class="input" id="f-ro" value="DD레스토랑" readonly><span class="help">변경할 수 없는 항목은 점선 테두리로 구분해요</span></div>
+    </div>
+  </div>
+  <div class="grid g2" style="margin-top:var(--s4)">
+    <div class="panel"><h4 style="margin-top:0">별점 (S6)</h4>
+      <div class="stars" role="radiogroup" aria-label="코스 만족도" id="starDemo">
+        <button role="radio" aria-checked="true" aria-label="1점" type="button"><svg><use href="#i-star"/></svg></button><button role="radio" aria-checked="true" aria-label="2점" type="button"><svg><use href="#i-star"/></svg></button><button role="radio" aria-checked="true" aria-label="3점" type="button"><svg><use href="#i-star"/></svg></button><button role="radio" aria-checked="true" aria-label="4점" type="button"><svg><use href="#i-star"/></svg></button><button role="radio" aria-checked="false" aria-label="5점" type="button"><svg><use href="#i-star"/></svg></button>
+      </div>
+      <p class="spec">SD_02는 드롭다운으로 그렸지만 모바일에서는 탭 한 번으로 고르는 별 버튼을 권장합니다. 접근성은 radiogroup으로 확보합니다. 후기는 선택 항목이라고 라벨에 적습니다 (UC05 A1).</p></div>
+    <div class="panel"><h4 style="margin-top:0">요일 휴무 (S7)</h4>
+      <div class="daygrid"><button aria-pressed="true" type="button">월</button><button aria-pressed="false" type="button">화</button><button aria-pressed="false" type="button">수</button><button aria-pressed="false" type="button">목</button><button aria-pressed="false" type="button">금</button><button aria-pressed="false" type="button">토</button><button aria-pressed="false" type="button">일</button></div>
+      <p class="spec">휴무로 고른 요일은 danger 색으로 표시합니다. "쉬는 날"이 빨간색이라는 달력 관습을 따릅니다.</p></div>
+  </div>
+</section>
+
+<!-- ================= 11. BADGE ================= -->
+<section class="doc" id="badge">
+  <div class="eyebrow">Components</div>
+  <h2>배지 · 태그</h2>
+  <div class="stage">
+    <span class="badge b-indoor"><svg class="ic"><use href="#i-indoor"/></svg>실내</span>
+    <span class="badge b-outdoor"><svg class="ic"><use href="#i-outdoor"/></svg>실외</span>
+    <span class="badge b-warning"><svg class="ic"><use href="#i-rain"/></svg>우천 주의</span>
+    <span class="badge b-success"><svg class="ic"><use href="#i-check"/></svg>예약 완료 12:00</span>
+    <span class="badge b-info"><svg class="ic"><use href="#i-cal"/></svg>예약 가능</span>
+    <span class="badge b-warning"><svg class="ic"><use href="#i-hourglass"/></svg>대기 3팀</span>
+    <span class="badge b-danger"><svg class="ic"><use href="#i-block"/></svg>임시휴무</span>
+    <span class="badge b-neutral">한식</span>
+    <span class="badge b-neutral">지자체 정보</span>
+  </div>
+  <p class="small muted">지자체 장소에는 "광고"나 "추천" 배지를 달지 않습니다. 다른 장소와 똑같이 보여야 합니다 <span class="ref">BR-GOV-01</span>. 출처는 장소 상세의 캡션으로만 밝힙니다.</p>
+</section>
+
+<!-- ================= 12. C1 ================= -->
+<section class="doc" id="c1">
+  <div class="eyebrow">Components · C1</div>
+  <h2>진행 레일</h2>
+  <p>S1~S6 상단에 고정합니다. 5단계 스텝과 잔여 예산 바로 구성합니다. 완료 단계는 눌러서 돌아갈 수 있고, 아직 들어가지 않은 단계는 누를 수 없습니다. S1(코스 생성 전)에서는 예산 바를 숨기고, S7·S8 관리자 화면에는 레일을 두지 않습니다.</p>
+  <div class="panel" style="margin-top:var(--s4)">
+    <div class="rail" id="railDemo">
+      <div class="rail-top">
+        <span class="rail-id">코스 #C-001</span>
+        <span class="small muted">레일 데모 · 아래 버튼으로 예산 상태 전환</span>
+      </div>
+      <ol class="steps" aria-label="진행 단계">
+        <li><button class="step done" type="button"><span class="n"><svg class="ic ic-sm"><use href="#i-check"/></svg></span><span class="lbl">조건입력</span></button><span class="ln done"></span></li>
+        <li><span class="step cur" aria-current="step"><span class="n">2</span><span class="lbl">코스확인</span></span><span class="ln"></span></li>
+        <li><span class="step" aria-disabled="true"><span class="n">3</span><span class="lbl">수정/예약</span></span><span class="ln"></span></li>
+        <li><span class="step" aria-disabled="true"><span class="n">4</span><span class="lbl">이용</span></span><span class="ln"></span></li>
+        <li><span class="step" aria-disabled="true"><span class="n">5</span><span class="lbl">평가</span></span></li>
+      </ol>
+      <div class="budget" id="budget" role="group" aria-label="예산">
+        <div class="budget-row"><span class="muted">남은 예산</span><span><b class="num" id="bLeft">5,000원</b> <span class="muted num" id="bTotal">· 145,000 / 150,000원</span></span></div>
+        <div class="budget-track" role="progressbar" aria-valuemin="0" aria-valuemax="150000" aria-valuenow="145000" aria-label="예산 사용률" id="bTrack"><div class="budget-fill" id="bFill" style="width:96.7%"></div></div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+      <button class="btn btn-tertiary btn-sm" data-budget="90000" type="button">여유 (60%)</button>
+      <button class="btn btn-tertiary btn-sm" data-budget="145000" type="button">임박 (97%)</button>
+      <button class="btn btn-tertiary btn-sm" data-budget="162000" type="button">초과 (108%)</button>
+    </div>
+  </div>
+  <div class="scroll-x" style="margin-top:var(--s4)"><table class="t">
+    <thead><tr><th>예산 상태</th><th>조건</th><th>표현</th></tr></thead>
+    <tbody>
+      <tr><td>여유</td><td>사용률 &lt; 90%</td><td>primary 바, 기본 텍스트</td></tr>
+      <tr><td>임박</td><td>90% ≤ 사용률 ≤ 100%</td><td>warning 바, 금액 warning-600 <span class="ref">제안 · 원천에 임계값 없음</span></td></tr>
+      <tr><td>초과</td><td>잔여 &lt; 0</td><td>danger 바 + "N원 초과" 문구 + 경고 기호 <span class="ref">SD_02 §3-2</span></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ================= 13. C2 ================= -->
+<section class="doc" id="c2">
+  <div class="eyebrow">Components · C2</div>
+  <h2>게이트 차단 블록</h2>
+  <p>게이트 미통과 시 <b>막힌 버튼 바로 위</b>에 놓습니다. 사라지지 않고, <code>role="alert"</code>로 스크린리더가 즉시 읽습니다. 구성은 항상 같습니다: <b>게이트ID · 제목 / 사유 / 해제 주체 / 행동</b>.</p>
+
+  <h3>변형 1 · 사용자가 풀 수 있는 차단 (G0 · G1 · G2 · G4)</h3>
+  <div class="gate gate-block" role="alert">
+    <span class="gi"><svg class="ic"><use href="#i-block"/></svg></span>
+    <h5><span class="gid">G0</span>이 지역은 아직 장소가 부족해요</h5>
+    <dl><dt>사유</dt><dd>서울 OO구에 등록된 장소가 적어 하루 코스를 만들 수 없어요.</dd><dt>해제</dt><dd>지역을 넓히거나 다른 지역을 고르면 돼요.</dd></dl>
+    <div class="acts"><button class="btn btn-secondary btn-sm" type="button"><svg class="ic ic-sm"><use href="#i-pin"/></svg>인근 지역 포함</button><button class="btn btn-tertiary btn-sm" type="button">다른 지역 선택</button></div>
+  </div>
+  <div class="gate gate-block" role="alert" style="margin-top:12px">
+    <span class="gi"><svg class="ic"><use href="#i-block"/></svg></span>
+    <h5><span class="gid">G2</span>예약 시스템에 연결되지 않아요</h5>
+    <dl><dt>사유</dt><dd>예약 플랫폼이 응답하지 않아요.</dd><dt>해제</dt><dd>매장에 직접 전화로 예약할 수 있어요 · <b class="num">02-***-****</b></dd></dl>
+    <div class="acts"><a class="btn btn-secondary btn-sm" href="#c2"><svg class="ic ic-sm"><use href="#i-phone"/></svg>직접 전화 예약</a><button class="btn btn-tertiary btn-sm" type="button">다른 장소 선택</button></div>
+  </div>
+
+  <h3>변형 2 · 다른 사람이 풀어야 하는 차단 (G3) <span class="ref">U5</span></h3>
+  <div class="gate gate-review" role="alert">
+    <span class="gi"><svg class="ic"><use href="#i-hourglass"/></svg></span>
+    <h5><span class="gid">G3</span>평가를 확인하고 있어요</h5>
+    <dl><dt>사유</dt><dd>평소와 다른 패턴이 감지되어 평가가 잠시 보류됐어요.</dd><dt>해제</dt><dd>운영팀이 검수한 뒤 반영 여부를 알려 드려요.</dd></dl>
+    <div class="acts"><span class="status-pill"><span class="pulse"></span>검수 중</span></div>
+  </div>
+  <p class="spec">해제 버튼이 없습니다. 회색 톤으로 "사용자의 잘못이 아니라 처리 대기"임을 표현합니다. 빨간색을 쓰지 않습니다.</p>
+
+  <h3>변형 3 · 경고 (게이트 아님 · 승인하면 진행)</h3>
+  <div class="gate gate-warn" role="alert">
+    <span class="gi"><svg class="ic"><use href="#i-warn"/></svg></span>
+    <h5><span class="gid">BR-MOD-01</span>예산을 12,000원 넘어요</h5>
+    <dl><dt>내용</dt><dd>바꾸면 총 비용이 <b class="num">162,000원</b>이 돼요. 예산은 <span class="num">150,000원</span>이에요.</dd></dl>
+    <div class="acts"><button class="btn btn-secondary btn-sm" type="button">초과 승인 후 변경</button><button class="btn btn-tertiary btn-sm" type="button">다른 장소 선택</button></div>
+  </div>
+
+  <h3>게이트 → 화면 사상 (SD_02 §12)</h3>
+  <div class="scroll-x"><table class="t">
+    <thead><tr><th>게이트</th><th>화면</th><th>블록 변형</th><th>비활성 버튼</th><th>해제 행동</th><th>제목 문구</th></tr></thead>
+    <tbody>
+      <tr><td><code>G0</code></td><td>S1</td><td>차단</td><td>코스 생성 요청</td><td>인근 지역 포함 / 다른 지역 선택</td><td>이 지역은 아직 장소가 부족해요</td></tr>
+      <tr><td><code>G1</code></td><td>S2</td><td>차단</td><td>장소 변경·예약·코스 확정</td><td>재시도</td><td>코스를 만들지 못했어요</td></tr>
+      <tr><td><code>G2</code></td><td>S4</td><td>차단 + 연락처</td><td>예약 확정</td><td>직접 전화 예약</td><td>예약 시스템에 연결되지 않아요</td></tr>
+      <tr><td><code>G3</code></td><td>S6</td><td>검수 중</td><td>평가 제출</td><td>없음 (시스템 관리자)</td><td>평가를 확인하고 있어요</td></tr>
+      <tr><td><code>G4</code></td><td>S7</td><td>차단 + 오류 필드</td><td>저장</td><td>수정하기 (오류 필드로 포커스)</td><td>입력한 정보를 다시 확인해 주세요</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ================= 14. C3 ================= -->
+<section class="doc" id="c3">
+  <div class="eyebrow">Components · C3</div>
+  <h2>코스 카드 · 이동 구간</h2>
+  <p>장소 카드와 이동 구간을 세로로 번갈아 쌓습니다(B 여행 플래너의 타임라인). 구간 선은 이동수단마다 색과 <b>선 모양</b>이 다릅니다(C Citymapper). 카드를 누르면 주소·리뷰 요약·주차 여부가 펼쳐집니다.</p>
+  <div class="grid g2" style="margin-top:var(--s4);align-items:start">
+    <div class="course" aria-label="추천 코스 예시">
+      <button class="ccard" aria-expanded="false" type="button">
+        <span class="ord">1</span>
+        <span>
+          <span class="thumb" style="background:linear-gradient(135deg,#D9A273,#8A4B2A)">사진 16:7</span>
+          <span class="ttl"><span><h6>AA한정식</h6><span class="cat">한식</span></span><span class="rate"><svg class="ic ic-sm"><use href="#i-star"/></svg>4.3</span></span>
+          <span class="tags"><span class="badge b-indoor"><svg class="ic"><use href="#i-indoor"/></svg>실내</span><span class="badge b-info"><svg class="ic"><use href="#i-cal"/></svg>예약 가능</span></span>
+          <span class="facts"><span><svg class="ic ic-sm"><use href="#i-clock"/></svg>체류 <b>60분</b></span><span><svg class="ic ic-sm"><use href="#i-won"/></svg><b class="num">15,000원</b></span></span>
+          <span class="detail">서울 강남구 ***로 ** · 주차 가능 · "정갈한 반찬, 조용한 분위기" (리뷰 128)</span>
+        </span>
+      </button>
+      <div class="leg transit"><span class="rail-v"></span><span class="info"><span class="mode"><svg><use href="#i-bus"/></svg></span>대중교통 15분 · 2.3km</span></div>
+      <button class="ccard is-reserved" aria-expanded="false" type="button">
+        <span class="ord">2</span>
+        <span>
+          <span class="ttl"><span><h6>BB카페</h6><span class="cat">카페</span></span><span class="rate"><svg class="ic ic-sm"><use href="#i-star"/></svg>4.6</span></span>
+          <span class="tags"><span class="badge b-indoor"><svg class="ic"><use href="#i-indoor"/></svg>실내</span></span>
+          <span class="facts"><span><svg class="ic ic-sm"><use href="#i-clock"/></svg>체류 <b>40분</b></span><span><svg class="ic ic-sm"><use href="#i-won"/></svg><b class="num">8,000원</b></span></span>
+          <span class="note"><svg class="ic ic-sm"><use href="#i-check"/></svg>예약 완료 · 14:10 · 2명</span>
+          <span class="detail">서울 강남구 ***길 ** · 주차 불가</span>
+        </span>
+      </button>
+      <div class="leg walk"><span class="rail-v"></span><span class="info"><span class="mode"><svg><use href="#i-walk"/></svg></span>도보 5분 · 300m</span></div>
+      <button class="ccard is-weather" aria-expanded="false" type="button">
+        <span class="ord">3</span>
+        <span>
+          <span class="ttl"><span><h6>CC공원</h6><span class="cat">관광</span></span><span class="rate"><svg class="ic ic-sm"><use href="#i-star"/></svg>4.4</span></span>
+          <span class="tags"><span class="badge b-outdoor"><svg class="ic"><use href="#i-outdoor"/></svg>실외</span><span class="badge b-warning"><svg class="ic"><use href="#i-rain"/></svg>15시 이후 비</span></span>
+          <span class="facts"><span><svg class="ic ic-sm"><use href="#i-clock"/></svg>체류 <b>90분</b></span><span><svg class="ic ic-sm"><use href="#i-won"/></svg><b>무료</b></span></span>
+          <span class="note"><svg class="ic ic-sm"><use href="#i-warn"/></svg>비 소식이 있어요. 실내 장소로 바꿀 수 있어요.</span>
+          <span class="detail">산책로 2.1km · 주차 가능</span>
+        </span>
+      </button>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div class="ccard is-closed" aria-label="휴무 상태 예시">
+        <span class="ord">4</span>
+        <span>
+          <span class="ttl"><span><h6>EE갤러리</h6><span class="cat">전시</span></span></span>
+          <span class="facts"><span>체류 60분</span><span class="num">12,000원</span></span>
+          <span class="note"><svg class="ic ic-sm"><use href="#i-block"/></svg>오늘 임시휴무예요. 대체 장소를 골라 주세요.</span>
+        </span>
+      </div>
+      <div class="ccard is-selected" aria-label="선택 상태 예시 (S3)">
+        <span class="ord">3</span>
+        <span>
+          <span class="ttl"><span><h6>EE실내정원</h6><span class="cat">관광 · 500m</span></span><span class="rate"><svg class="ic ic-sm"><use href="#i-star"/></svg>4.5</span></span>
+          <span class="facts"><span class="num">5,000원</span><span class="badge b-indoor"><svg class="ic"><use href="#i-indoor"/></svg>실내</span></span>
+        </span>
+      </div>
+      <div class="leg car"><span class="rail-v"></span><span class="info"><span class="mode"><svg><use href="#i-car"/></svg></span>자동차 12분 · 4.8km · 주차 가능</span></div>
+      <div class="scroll-x"><table class="t">
+        <thead><tr><th>상태</th><th>표현</th><th>화면</th></tr></thead>
+        <tbody>
+          <tr><td>정상</td><td>순서 원 primary, 1px 테두리</td><td>S2</td></tr>
+          <tr><td>날씨경고</td><td>warning 테두리 + 우천 배지 + 안내 줄</td><td>S2·S5 <span class="ref">U4</span></td></tr>
+          <tr><td>예약완료</td><td>success 안내 줄 (시간·인원)</td><td>S2</td></tr>
+          <tr><td>휴무</td><td>회색 배경 + 취소선 + danger 안내</td><td>S2·S5</td></tr>
+          <tr><td>선택</td><td>2px primary 테두리 + soft 배경</td><td>S3</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 15. COMPARE ================= -->
+<section class="doc" id="compare">
+  <div class="eyebrow">Components</div>
+  <h2>전후 비교 <span class="ref">U6</span></h2>
+  <p>S3(장소 변경)와 S5(변동 대체)에서 씁니다. 왼쪽이 <b>지금</b>, 오른쪽이 <b>바꾼 뒤</b>입니다. 바뀐 값에는 코랄 형광 밑줄을, 증감에는 부호가 붙은 델타 배지를 답니다. 비용은 늘면 빨강, 줄면 초록입니다. 시간은 중립 회색으로 표시합니다(길다고 나쁜 것은 아니므로).</p>
+  <div class="cmp" style="margin-top:var(--s4)">
+    <div class="side"><h6>지금 코스</h6>
+      <div class="row"><span>3번 장소</span><span>CC공원 · 실외</span></div>
+      <div class="row"><span>비용</span><span class="num">0원</span></div>
+      <div class="row"><span>체류</span><span class="num">90분</span></div>
+      <div class="row"><span>이동</span><span>도보 5분</span></div>
+      <div class="row"><span>총 비용</span><span class="num">145,000원</span></div>
+    </div>
+    <div class="arrow" aria-hidden="true"><svg class="ic"><use href="#i-arrow"/></svg></div>
+    <div class="side after"><h6 style="color:var(--action-text)">바꾼 뒤</h6>
+      <div class="row"><span>3번 장소</span><span class="diff-hl">DD미술관 · 실내</span></div>
+      <div class="row"><span>비용</span><span class="num"><span class="diff-hl">10,000원</span><span class="delta up">+10,000</span></span></div>
+      <div class="row"><span>체류</span><span class="num">60분<span class="delta flat">−30분</span></span></div>
+      <div class="row"><span>이동</span><span><span class="diff-hl">대중교통 10분</span><span class="delta flat">+5분</span></span></div>
+      <div class="row"><span>총 비용</span><span class="num"><b>155,000원</b><span class="delta up">예산 +5,000</span></span></div>
+    </div>
+  </div>
+  <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap"><button class="btn btn-primary" type="button">대체 코스 승인</button><button class="btn btn-tertiary" type="button">원본 유지</button></div>
+</section>
+
+<!-- ================= 16. FEEDBACK ================= -->
+<section class="doc" id="feedback">
+  <div class="eyebrow">Components</div>
+  <h2>로딩 · 오류 피드백</h2>
+  <div class="grid g3">
+    <div class="panel"><h4 style="margin-top:0">AI 코스 생성 중</h4>
+      <div class="ai-loading"><div class="ai-dots"><i></i><i></i><i></i></div><b>강남구 장소 412곳을 살펴보고 있어요</b><span class="small muted">날씨 · 영업시간 · 이동시간 확인 중</span></div>
+      <p class="spec">무엇을 하고 있는지 단계 문구를 2~3초마다 바꿉니다. 퍼센트 진행률은 쓰지 않습니다(실제 진척과 맞지 않음).</p></div>
+    <div class="panel"><h4 style="margin-top:0">스켈레톤</h4>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div class="skel" style="height:110px;border-radius:16px"></div>
+        <div class="skel" style="height:14px;width:60%"></div>
+        <div class="skel" style="height:110px;border-radius:16px"></div>
+      </div>
+      <p class="spec">코스 카드 자리를 그대로 잡아 레이아웃 흔들림을 막습니다. 재시도·재계산처럼 1초 미만이 예상되면 생략합니다.</p></div>
+    <div class="panel"><h4 style="margin-top:0">전역 오류 · 토스트</h4>
+      <div class="netbar" role="alert"><span style="display:flex;gap:8px;align-items:center"><svg class="ic"><use href="#i-wifi-off"/></svg>서버에 연결하지 못했어요</span><button class="btn btn-sm" style="background:#fff;color:#1A1D23" type="button">다시 시도</button></div>
+      <div style="margin-top:14px"><span class="toast" role="status"><svg class="ic" style="color:#4ADE9A"><use href="#i-check"/></svg>코스에 예약을 반영했어요</span></div>
+      <p class="spec">토스트는 <b>완료 알림에만</b> 씁니다. 차단·경고를 토스트로 보내면 안 됩니다 <span class="ref">SD_02 §1-1-1</span>. 네트워크 바는 상단 고정, 입력값은 로컬에 보존합니다.</p></div>
+  </div>
+</section>
+
+<!-- ================= 17. TEMPLATES ================= -->
+<section class="doc" id="templates">
+  <div class="eyebrow">Patterns</div>
+  <h2>화면 템플릿</h2>
+  <p>위 컴포넌트를 조합한 대표 화면 세 개(모바일 사용자 화면)와 관리자 화면 하나입니다. 와이어프레임(SD_02 §4~§11)의 데이터를 그대로 썼습니다.</p>
+  <div class="grid g3" style="margin-top:var(--s6);align-items:start">
+    <!-- S1 -->
+    <div>
+      <div class="small muted" style="text-align:center;margin-bottom:8px"><b>S1</b> 방문 조건 입력 · G0 차단 상태</div>
+      <div class="phone"><div class="scr">
+        <div class="appbar"><span>새 하루 코스</span><span class="small muted">1/5</span></div>
+        <div class="rail" style="padding:10px 12px">
+          <ol class="steps"><li><span class="step cur"><span class="n">1</span><span class="lbl">조건입력</span></span><span class="ln"></span></li><li><span class="step"><span class="n">2</span></span><span class="ln"></span></li><li><span class="step"><span class="n">3</span></span><span class="ln"></span></li><li><span class="step"><span class="n">4</span></span><span class="ln"></span></li><li><span class="step"><span class="n">5</span></span></li></ol>
+        </div>
+        <div style="font-size:22px;font-weight:800;letter-spacing:-.025em;line-height:1.35">어디서, 어떤 하루를<br>보내고 싶으세요?</div>
+        <div class="field"><label>지역</label><select class="select"><option>서울 OO구</option></select></div>
+        <div class="grid g2" style="gap:8px;grid-template-columns:1fr 1fr"><div class="field"><label>방문일</label><input class="input" value="10.15 (목)"></div><div class="field"><label>동행</label><input class="input" value="연인 · 2명"></div></div>
+        <div class="field"><label>총예산</label><div class="input-affix"><input class="input num" value="150,000"><span>원</span></div></div>
+        <div class="gate gate-block" role="alert" style="padding:14px"><span class="gi" style="width:28px;height:28px"><svg class="ic ic-sm"><use href="#i-block"/></svg></span><h5 style="font-size:15px">이 지역은 아직 장소가 부족해요</h5><dl style="font-size:13px"><dd style="grid-column:1/-1">지역을 넓히거나 다른 지역을 골라 주세요.</dd></dl><div class="acts"><button class="btn btn-secondary btn-sm" type="button">인근 지역 포함</button></div></div>
+        <div class="sheet"><button class="btn btn-primary btn-lg" aria-disabled="true" type="button"><svg class="ic ic-sm"><use href="#i-lock"/></svg>다음</button></div>
+      </div></div>
+    </div>
+    <!-- S2 -->
+    <div>
+      <div class="small muted" style="text-align:center;margin-bottom:8px"><b>S2</b> 코스 결과 확인 · 허브</div>
+      <div class="phone"><div class="scr">
+        <div class="rail" style="padding:10px 12px;gap:8px">
+          <ol class="steps"><li><span class="step done"><span class="n"><svg class="ic ic-sm"><use href="#i-check"/></svg></span></span><span class="ln done"></span></li><li><span class="step cur"><span class="n">2</span><span class="lbl">코스확인</span></span><span class="ln"></span></li><li><span class="step"><span class="n">3</span></span><span class="ln"></span></li><li><span class="step"><span class="n">4</span></span><span class="ln"></span></li><li><span class="step"><span class="n">5</span></span></li></ol>
+          <div class="budget warn"><div class="budget-row"><span class="muted">남은 예산</span><b class="num">5,000원</b></div><div class="budget-track"><div class="budget-fill" style="width:96.7%"></div></div></div>
+        </div>
+        <div><div style="font-size:20px;font-weight:800;letter-spacing:-.02em">강남에서 보내는 로맨틱한 하루</div><div class="small muted">3곳 · 10:00–16:30 · 이동 20분</div></div>
+        <div class="course">
+          <div class="ccard"><span class="ord">1</span><span><span class="ttl"><span><h6>AA한정식</h6><span class="cat">한식 · 60분</span></span><span class="num small"><b>15,000원</b></span></span><span class="tags"><span class="badge b-indoor">실내</span><span class="badge b-info">예약 가능</span></span></span></div>
+          <div class="leg transit" style="min-height:40px"><span class="rail-v"></span><span class="info"><span class="mode"><svg><use href="#i-bus"/></svg></span>15분 · 2.3km</span></div>
+          <div class="ccard"><span class="ord">2</span><span><span class="ttl"><span><h6>BB카페</h6><span class="cat">카페 · 40분</span></span><span class="num small"><b>8,000원</b></span></span><span class="tags"><span class="badge b-indoor">실내</span></span></span></div>
+          <div class="leg walk" style="min-height:40px"><span class="rail-v"></span><span class="info"><span class="mode"><svg><use href="#i-walk"/></svg></span>5분 · 300m</span></div>
+          <div class="ccard is-weather"><span class="ord">3</span><span><span class="ttl"><span><h6>CC공원</h6><span class="cat">관광 · 90분</span></span><span class="small"><b>무료</b></span></span><span class="tags"><span class="badge b-outdoor">실외</span><span class="badge b-warning">비 예보</span></span></span></div>
+        </div>
+        <div class="sheet"><button class="btn btn-tertiary" type="button" aria-label="장소 변경"><svg class="ic"><use href="#i-swap"/></svg></button><button class="btn btn-secondary" type="button">예약</button><button class="btn btn-primary" type="button" style="flex:2">코스 확정</button></div>
+      </div></div>
+    </div>
+    <!-- S5 -->
+    <div>
+      <div class="small muted" style="text-align:center;margin-bottom:8px"><b>S5</b> 변동 알림 · 대체 코스</div>
+      <div class="phone"><div class="scr">
+        <div class="rail" style="padding:10px 12px">
+          <ol class="steps"><li><span class="step done"><span class="n"><svg class="ic ic-sm"><use href="#i-check"/></svg></span></span><span class="ln done"></span></li><li><span class="step done"><span class="n"><svg class="ic ic-sm"><use href="#i-check"/></svg></span></span><span class="ln done"></span></li><li><span class="step done"><span class="n"><svg class="ic ic-sm"><use href="#i-check"/></svg></span></span><span class="ln done"></span></li><li><span class="step cur"><span class="n">4</span><span class="lbl">이용</span></span><span class="ln"></span></li><li><span class="step"><span class="n">5</span></span></li></ol>
+        </div>
+        <div class="gate gate-warn" style="padding:14px"><span class="gi" style="width:28px;height:28px"><svg class="ic ic-sm"><use href="#i-rain"/></svg></span><h5 style="font-size:15px">15시부터 비가 와요</h5><dl style="font-size:13px"><dd style="grid-column:1/-1">3번 CC공원(실외)을 실내 장소로 바꿔 드릴까요?</dd></dl></div>
+        <div class="cmp" style="grid-template-columns:1fr"><div class="side" style="padding:12px"><h6>지금</h6><div class="row"><span>3번</span><span>CC공원 · 실외</span></div><div class="row"><span>비용</span><span class="num">0원</span></div></div>
+        <div class="arrow" style="transform:rotate(90deg);height:28px"><svg class="ic"><use href="#i-arrow"/></svg></div>
+        <div class="side after" style="padding:12px"><h6 style="color:var(--action-text)">바꾼 뒤</h6><div class="row"><span>3번</span><span class="diff-hl">DD미술관 · 실내</span></div><div class="row"><span>비용</span><span class="num">10,000원<span class="delta up">+10,000</span></span></div><div class="row"><span>이동</span><span>대중교통 10분</span></div></div></div>
+        <div class="sheet"><button class="btn btn-tertiary" type="button">원본 유지</button><button class="btn btn-primary" type="button" style="flex:1.6">대체 코스 승인</button></div>
+      </div></div>
+    </div>
+  </div>
+
+  <h3>S7 매장 정보 관리 (제휴매장관리자 · 데스크톱)</h3>
+  <div class="admin">
+    <div class="top"><span>DD레스토랑 · 매장 정보 관리</span><span class="badge b-neutral">진행 레일 없음 · 상시 업무</span></div>
+    <div class="body">
+      <div class="field"><label>매장명</label><input class="input" value="DD레스토랑" readonly></div>
+      <div class="field"><label>업종</label><input class="input" value="양식" readonly></div>
+      <div class="field"><label>영업 시작</label><input class="input" value="10:00"></div>
+      <div class="field"><label>영업 종료</label><input class="input" value="09:00" aria-invalid="true"><span class="err"><svg class="ic ic-sm"><use href="#i-block"/></svg>시작시간보다 늦어야 해요</span></div>
+      <div class="field"><label>평균 가격</label><div class="input-affix"><input class="input num" value="25,000"><span>원</span></div></div>
+      <div class="field"><span style="font-size:14px;font-weight:700">정기 휴무</span><div class="daygrid"><button aria-pressed="true" type="button">월</button><button aria-pressed="false" type="button">화</button><button aria-pressed="false" type="button">수</button><button aria-pressed="false" type="button">목</button><button aria-pressed="false" type="button">금</button><button aria-pressed="false" type="button">토</button><button aria-pressed="false" type="button">일</button></div></div>
+      <div class="field full"><label>변경 사유<span class="req">*</span></label><input class="input" value="가격 인상"><span class="help">변경 이력으로 보관돼요 (BR-STORE-01)</span></div>
+      <div class="full gate gate-block" role="alert"><span class="gi"><svg class="ic"><use href="#i-block"/></svg></span><h5><span class="gid">G4</span>입력한 정보를 다시 확인해 주세요</h5><dl><dt>사유</dt><dd>영업 종료시간(09:00)이 시작시간(10:00)보다 빨라요.</dd><dt>해제</dt><dd>제휴매장관리자가 올바른 값을 다시 입력</dd></dl><div class="acts"><button class="btn btn-secondary btn-sm" type="button">수정하기</button></div></div>
+      <div class="full" style="display:flex;gap:8px;justify-content:flex-end"><button class="btn btn-ghost" type="button">취소</button><button class="btn btn-primary" aria-disabled="true" type="button"><svg class="ic ic-sm"><use href="#i-lock"/></svg>저장</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 18. VOICE ================= -->
+<section class="doc" id="voice">
+  <div class="eyebrow">Patterns</div>
+  <h2>UX 라이팅</h2>
+  <p>토스식 해요체를 기본으로 합니다. 짧게, 주어는 사용자, 다음 행동을 함께 말합니다. 시스템 용어(게이트, API, 판정)는 화면에 쓰지 않습니다. 게이트ID는 개발·QA용 라벨로만 작게 표시합니다.</p>
+  <div class="scroll-x"><table class="t">
+    <thead><tr><th>상황</th><th>설계서 원문</th><th>화면 문구</th></tr></thead>
+    <tbody>
+      <tr><td>G0</td><td>지역 장소 데이터 부족</td><td>이 지역은 아직 장소가 부족해요</td></tr>
+      <tr><td>G1</td><td>AI API 호출 실패 또는 시간 초과</td><td>코스를 만들지 못했어요. 잠시 후 다시 시도해 주세요</td></tr>
+      <tr><td>G2</td><td>예약 플랫폼 API 응답 없음</td><td>예약 시스템에 연결되지 않아요. 전화로 예약할 수 있어요</td></tr>
+      <tr><td>G3</td><td>허위 리뷰 패턴 감지, 평가 보류</td><td>평가를 확인하고 있어요. 검수 후 알려 드릴게요</td></tr>
+      <tr><td>G4</td><td>영업 종료시간이 시작시간보다 빠름</td><td>종료시간은 시작시간보다 늦어야 해요</td></tr>
+      <tr><td>BR-MOD-01</td><td>변경 시 예산 초과</td><td>예산을 12,000원 넘어요</td></tr>
+      <tr><td>BR-RT-01</td><td>우천 시 실외→실내 전환 제안</td><td>15시부터 비가 와요. 실내 장소로 바꿔 드릴까요?</td></tr>
+      <tr><td>UC04 E1</td><td>대체 장소 확보 불가</td><td>근처에 맞는 장소가 없어요. 이 구간을 건너뛰거나 자유시간으로 둘 수 있어요</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g3" style="margin-top:var(--s4)">
+    <div class="panel"><b>버튼은 동사로 끝낸다</b><p class="small muted">"확인" 대신 "코스 확정", "예" 대신 "대체 코스 승인". 버튼만 읽어도 결과를 알 수 있어야 해요.</p></div>
+    <div class="panel"><b>탓하지 않는다</b><p class="small muted">"잘못 입력했습니다" 대신 "다시 확인해 주세요". G3에서도 "허위"라는 단어는 쓰지 않아요.</p></div>
+    <div class="panel"><b>숫자를 앞에</b><p class="small muted">"예산을 초과합니다(12,000원)" 대신 "예산을 12,000원 넘어요". 가장 중요한 정보부터 읽혀요.</p></div>
+  </div>
+</section>
+
+<!-- ================= 19. A11Y ================= -->
+<section class="doc" id="a11y">
+  <div class="eyebrow">Patterns</div>
+  <h2>접근성 체크리스트</h2>
+  <div class="grid g2">
+    <div class="panel"><h4 style="margin-top:0">시각</h4><ul class="check small">
+      <li>텍스트 대비 4.5:1 이상, 큰 글자(18.66px 굵게)와 UI 경계는 3:1 이상</li>
+      <li>상태는 색 + 기호 모양 + 글자 셋 중 둘 이상으로 표현 (§13-1)</li>
+      <li>이동수단은 색 + 선 모양(실선/점선/파선) + 아이콘</li>
+      <li>200% 확대에서 가로 스크롤 없음, 최소 터치 영역 44×44px</li>
+      <li>다크 모드 토큰도 같은 대비 기준을 통과</li>
+    </ul></div>
+    <div class="panel"><h4 style="margin-top:0">조작 · 보조기기</h4><ul class="check small">
+      <li>비활성 버튼: <code>aria-disabled="true"</code> + <code>aria-describedby</code>로 사유 연결 (포커스 가능 유지)</li>
+      <li>차단 블록: <code>role="alert"</code>, 나타날 때 한 번만 읽힘</li>
+      <li>진행 레일: <code>&lt;ol&gt;</code> + 현재 단계 <code>aria-current="step"</code></li>
+      <li>예산 바: <code>role="progressbar"</code> + valuenow/valuemax, 금액 텍스트 병기</li>
+      <li>칩은 <code>aria-pressed</code>, 세그먼트·별점은 <code>radiogroup</code></li>
+      <li>포커스 링 3px primary-400, 절대 제거하지 않음</li>
+    </ul></div>
+  </div>
+</section>
+
+<!-- ================= 20. DO/DONT ================= -->
+<section class="doc" id="dodont">
+  <div class="eyebrow">Patterns</div>
+  <h2>Do / Don't</h2>
+  <p>SD_02 §1-1-1 "원칙이 배제한 흔한 선택"을 시각 규칙으로 옮겼습니다.</p>
+  <div class="grid g2">
+    <div class="dd do"><div class="demo"><button class="btn btn-primary" aria-disabled="true" type="button"><svg class="ic ic-sm"><use href="#i-lock"/></svg>코스 생성 요청</button><span class="small" style="color:var(--danger-600);width:100%;text-align:center">이 지역은 아직 장소가 부족해요</span></div><div class="cap"><b><svg class="ic ic-sm"><use href="#i-check"/></svg>Do</b>차단은 버튼을 잠그고 바로 옆에 사유를 둔다.</div></div>
+    <div class="dd dont"><div class="demo"><span class="toast">장소가 부족합니다</span><button class="btn btn-primary" type="button">코스 생성 요청</button></div><div class="cap"><b><svg class="ic ic-sm"><use href="#i-block"/></svg>Don't</b>토스트만 띄우고 버튼은 살려 둔다. 사라지면 다시 누르고, 또 실패한다.</div></div>
+    <div class="dd do"><div class="demo"><div class="gate gate-review" style="padding:12px;width:100%"><span class="gi" style="width:28px;height:28px"><svg class="ic ic-sm"><use href="#i-hourglass"/></svg></span><h5 style="font-size:14px">평가를 확인하고 있어요</h5><div class="acts"><span class="status-pill"><span class="pulse"></span>검수 중</span></div></div></div><div class="cap"><b><svg class="ic ic-sm"><use href="#i-check"/></svg>Do</b>사용자가 풀 수 없는 차단(G3)은 상태만 보여 준다.</div></div>
+    <div class="dd dont"><div class="demo"><div class="gate gate-block" style="padding:12px;width:100%"><span class="gi" style="width:28px;height:28px"><svg class="ic ic-sm"><use href="#i-block"/></svg></span><h5 style="font-size:14px">허위 리뷰가 감지되었습니다</h5><div class="acts"><button class="btn btn-secondary btn-sm" type="button">보류 해제</button></div></div></div><div class="cap"><b><svg class="ic ic-sm"><use href="#i-block"/></svg>Don't</b>해제 버튼을 주거나 사용자를 탓하는 빨간 문구를 쓴다. 권한 우회이자 불신이다.</div></div>
+    <div class="dd do"><div class="demo"><input class="input" style="max-width:220px" value="DD레스토랑" readonly aria-label="읽기 전용 예"><input class="input" style="max-width:220px" placeholder="예: 가격 인상" aria-label="빈 입력 예"></div><div class="cap"><b><svg class="ic ic-sm"><use href="#i-check"/></svg>Do</b>"채우면 안 됨"(읽기 전용 · 점선)과 "아직 안 채움"(빈 칸 · 실선)을 다르게 그린다.</div></div>
+    <div class="dd dont"><div class="demo"><span class="badge b-danger">광고</span><span class="badge b-info">지자체 추천</span></div><div class="cap"><b><svg class="ic ic-sm"><use href="#i-block"/></svg>Don't</b>지자체 장소에 광고·추천 배지를 붙여 다른 장소와 구별한다 (BR-GOV-01 위반).</div></div>
+  </div>
+</section>
+
+<!-- ================= 21. TOKENS ================= -->
+<section class="doc" id="tokens">
+  <div class="eyebrow">Handoff</div>
+  <h2>토큰 내보내기</h2>
+  <p>개발에 그대로 넘기는 CSS 변수입니다. 이 페이지의 <code>:root</code>와 같습니다. 다크 모드는 Semantic 별칭만 덮어씁니다.</p>
+  <div class="panel" style="padding:0;overflow:hidden">
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 16px;border-bottom:1px solid var(--border);background:var(--surface-2)"><b class="small">tokens.css</b><button class="btn btn-tertiary btn-sm" id="copyBtn" type="button">복사</button></div>
+<pre id="tokenCode" style="margin:0;padding:16px;overflow:auto;font-family:var(--mono);font-size:12.5px;line-height:1.7;max-height:420px">:root {
+  /* primitive · primary */
+  --primary-50:#EEF4FF; --primary-100:#DCE8FF; --primary-200:#B7CFFF; --primary-400:#5B8CF7;
+  --primary-500:#2B6BF3; --primary-600:#1E5BD8; --primary-700:#1D4ED8; --primary-800:#173FA8;
+  --accent-500:#FF6B4A;  --accent-50:#FFF1EC;            /* 장식 전용 · 텍스트 금지 */
+  /* primitive · semantic */
+  --success-600:#13795B; --success-50:#E8F6EF;
+  --warning-600:#B54708; --warning-500:#F08C00; --warning-50:#FFF5E6;
+  --danger-600:#C8321E;  --danger-50:#FEF1EE;
+  /* primitive · domain */
+  --indoor-600:#5B3FD9;  --indoor-50:#F2EEFF;
+  --outdoor-600:#0B7A6E; --outdoor-50:#E6F6F4;
+  --transit:#2B6BF3; --walk:#0B7A6E; --car:#4B5563;
+  /* primitive · neutral */
+  --gray-900:#1A1D23; --gray-700:#4B5563; --gray-500:#6B7280; --gray-400:#9AA1AC;
+  --gray-300:#D1D5DB; --gray-200:#E5E7EB; --gray-100:#EEF0F3; --gray-50:#F7F8FA;
+
+  /* semantic (theme layer) */
+  --bg:var(--gray-50); --surface:#FFFFFF; --surface-2:var(--gray-100);
+  --text:var(--gray-900); --text-2:var(--gray-700); --text-3:var(--gray-500); --text-disabled:var(--gray-400);
+  --border:var(--gray-200); --border-strong:var(--gray-300);
+  --action:var(--primary-500); --action-hover:var(--primary-600);
+  --action-text:var(--primary-700); --action-soft:var(--primary-50);
+
+  /* type */
+  --font:"Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  --fs-display:32px; --fs-title1:24px; --fs-title2:20px; --fs-headline:17px;
+  --fs-body1:15px; --fs-body2:14px; --fs-caption:13px; --fs-label:12px;
+
+  /* space · radius · elevation · motion */
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s6:24px; --s8:32px; --s12:48px;
+  --r-xs:6px; --r-sm:8px; --r-md:12px; --r-lg:16px; --r-xl:24px; --r-full:999px;
+  --e1:0 1px 2px rgba(17,24,39,.06); --e2:0 4px 12px rgba(17,24,39,.08); --e3:0 12px 32px rgba(17,24,39,.14);
+  --ease:cubic-bezier(.2,.8,.2,1); --d-fast:120ms; --d-base:200ms; --d-slow:320ms;
+}
+[data-theme="dark"] {
+  --bg:#0E1013; --surface:#14171C; --surface-2:#1C2027;
+  --text:#E6E8EC; --text-2:#B7BDC6; --text-3:#9AA3AF; --border:#262B33;
+  --action:#5B8CF7; --action-text:#6EA2FF; --action-soft:#16233F;
+  --success-600:#4ADE9A; --warning-600:#FFB547; --danger-600:#FF7A66;
+}</pre>
+  </div>
+
+  <h3>남은 결정 사항</h3>
+  <div class="scroll-x"><table class="t">
+    <thead><tr><th>#</th><th>항목</th><th>이 가이드의 처리</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>WCAG 색상 코드·대비 (SD_02 §14-8)</td><td><span class="badge b-success">해소</span> 팔레트와 대비 검증표 확정</td></tr>
+      <tr><td>2</td><td>예산 "임박" 임계값</td><td><span class="badge b-warning">제안</span> 90%. 원천에 수치가 없어 기획 확인 필요</td></tr>
+      <tr><td>3</td><td>로딩 표시 규칙 (§14-6)</td><td><span class="badge b-warning">제안</span> 1초 미만 생략, 이상은 스켈레톤, AI 생성은 단계 문구</td></tr>
+      <tr><td>4</td><td>로그인·동의·관리자 검수·구독 화면 (§14-1·2·3·7)</td><td><span class="badge b-neutral">범위 밖</span> 같은 토큰·컴포넌트로 추후 설계</td></tr>
+      <tr><td>5</td><td>지도 타일 스타일</td><td><span class="badge b-neutral">미정</span> 지도 API 선정 후 primary 핀·코랄 출발점 규칙만 적용</td></tr>
+    </tbody>
+  </table></div>
+  <p class="small muted" style="margin-top:var(--s8)">SD_04 스타일가이드 · AI 맞춤 하루코스 추천 시스템 · 원천 문서: design/SD_01~03, UC_00~07</p>
+</section>
+</main>
+</div>
+
+<script>
+(function(){
+  // 테마 전환
+  var root=document.documentElement, tb=document.getElementById('themeBtn');
+  function isDark(){return root.dataset.theme==='dark'||(!root.dataset.theme&&matchMedia('(prefers-color-scheme: dark)').matches)}
+  function label(){tb.textContent=isDark()?'라이트 모드로 보기':'다크 모드로 보기'}
+  try{var saved=localStorage.getItem('hc-theme');if(saved)root.dataset.theme=saved}catch(e){}
+  label();
+  tb.addEventListener('click',function(){root.dataset.theme=isDark()?'light':'dark';try{localStorage.setItem('hc-theme',root.dataset.theme)}catch(e){}label()});
+
+  // 칩 토글
+  document.querySelectorAll('.chipx,.daygrid button').forEach(function(b){b.addEventListener('click',function(){b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true')})});
+  // 세그먼트
+  document.querySelectorAll('.seg').forEach(function(g){g.querySelectorAll('button').forEach(function(b){b.addEventListener('click',function(){g.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-checked','false')});b.setAttribute('aria-checked','true')})})});
+  // 별점
+  var stars=document.querySelectorAll('#starDemo button');
+  stars.forEach(function(s,i){s.addEventListener('click',function(){stars.forEach(function(x,j){x.setAttribute('aria-checked',j<=i)})})});
+  // 코스 카드 펼침
+  document.querySelectorAll('button.ccard').forEach(function(c){c.addEventListener('click',function(){c.setAttribute('aria-expanded',c.getAttribute('aria-expanded')!=='true')})});
+  // 비활성 버튼은 클릭 무시
+  document.querySelectorAll('[aria-disabled="true"]').forEach(function(b){b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation()})});
+  // 예산 바 데모
+  var total=150000, bud=document.getElementById('budget'), fill=document.getElementById('bFill'), left=document.getElementById('bLeft'), tot=document.getElementById('bTotal'), track=document.getElementById('bTrack');
+  function fmt(n){return n.toLocaleString('ko-KR')}
+  function setB(used){
+    var r=used/total, rest=total-used;
+    fill.style.width=Math.min(r*100,100)+'%';
+    bud.classList.toggle('warn',r>=.9&&r<=1); bud.classList.toggle('over',r>1);
+    left.innerHTML=rest>=0?fmt(rest)+'원':'<svg class="ic ic-sm" style="margin-right:2px"><use href="#i-warn"/></svg>'+fmt(-rest)+'원 초과';
+    tot.textContent='· '+fmt(used)+' / '+fmt(total)+'원';
+    track.setAttribute('aria-valuenow',used);
+  }
+  document.querySelectorAll('[data-budget]').forEach(function(b){b.addEventListener('click',function(){setB(+b.dataset.budget)})});
+  setB(145000);
+  // 토큰 복사
+  document.getElementById('copyBtn').addEventListener('click',function(){
+    var t=document.getElementById('tokenCode').textContent, btn=this;
+    (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){btn.textContent='복사됨'},function(){btn.textContent='복사 실패'});
+    setTimeout(function(){btn.textContent='복사'},1600);
+  });
+})();
+</script>
+</body>
+</html>
