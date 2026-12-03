@@ -1,0 +1,978 @@
+openapi: 3.0.3
+info:
+  title: 하루코스 API
+  version: 1.0.0
+  description: |
+    AI 맞춤 하루코스 추천 시스템 REST API. 인증은 httpOnly 쿠키를 사용한다.
+    게이트 차단은 409와 GateError로 응답한다. x-fr은 spec.md 요구사항 번호다.
+    x-role은 필요한 역할이며, 없으면 공개 또는 소유자(회원·비회원) 접근이다.
+servers:
+  - url: /api/v1
+tags:
+  - name: auth
+  - name: regions
+  - name: courses
+  - name: reservations
+  - name: disruptions
+  - name: reviews
+  - name: places
+  - name: moderation
+  - name: notifications
+security:
+  - cookieAuth: []
+paths:
+  /auth/signup:
+    post:
+      tags: [auth]
+      operationId: signup
+      x-fr: [FR-001, FR-003]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SignupRequest' }
+      responses:
+        '201': { description: 가입 완료, content: { application/json: { schema: { $ref: '#/components/schemas/Me' } } } }
+        '400': { $ref: '#/components/responses/Validation' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /auth/login:
+    post:
+      tags: [auth]
+      operationId: login
+      x-fr: [FR-001]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+      responses:
+        '200': { description: 로그인 완료. 비회원 코스를 이관한다, content: { application/json: { schema: { $ref: '#/components/schemas/Me' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { description: 시도 횟수 초과 }
+  /auth/refresh:
+    post:
+      tags: [auth]
+      operationId: refresh
+      x-fr: [FR-001]
+      security: []
+      responses:
+        '204': { description: 토큰 회전 완료 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /auth/logout:
+    post:
+      tags: [auth]
+      operationId: logout
+      x-fr: [FR-001]
+      responses:
+        '204': { description: 로그아웃 완료 }
+  /me:
+    get:
+      tags: [auth]
+      operationId: getMe
+      x-fr: [FR-001]
+      responses:
+        '200': { description: 현재 사용자, content: { application/json: { schema: { $ref: '#/components/schemas/Me' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    delete:
+      tags: [auth]
+      operationId: withdrawMember
+      x-fr: [FR-006]
+      x-role: user
+      description: 회원 탈퇴. 비밀번호를 다시 확인하고, 활성 예약이 있으면 confirmCancelReservationIds로 취소를 확인해야 한다. 운영자는 탈퇴할 수 없다.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WithdrawRequest' }
+      responses:
+        '204': { description: 탈퇴 완료. 개인정보를 삭제·익명화하고 세션 쿠키를 지운다 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: 비밀번호 불일치 또는 운영자 계정, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '409': { description: "활성 예약 취소 확인 필요 (code: RESERVATION_CANCEL_REQUIRED, reservations 목록 포함)", content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /me/consents:
+    put:
+      tags: [auth]
+      operationId: updateConsents
+      x-fr: [FR-003]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [items], properties: { items: { type: array, items: { $ref: '#/components/schemas/Consent' } } } }
+      responses:
+        '204': { description: 저장 완료 }
+  /me/taste-diagnosis:
+    post:
+      tags: [auth]
+      operationId: submitTasteDiagnosis
+      x-fr: [FR-013]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [answers], properties: { answers: { type: array, items: { $ref: '#/components/schemas/Preference' } } } }
+      responses:
+        '204': { description: 초기 취향 저장 완료 }
+  /regions:
+    get:
+      tags: [regions]
+      operationId: listRegions
+      x-fr: [FR-010, FR-012]
+      security: []
+      responses:
+        '200': { description: 지역 목록, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Region' } } } } }
+  /regions/{regionCode}/availability:
+    get:
+      tags: [regions]
+      operationId: getRegionAvailability
+      x-fr: [FR-012]
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/RegionCode' }
+        - { name: includeNearby, in: query, schema: { type: boolean, default: false } }
+      responses:
+        '200': { description: G0 판정 결과. 미달도 200으로 응답한다, content: { application/json: { schema: { $ref: '#/components/schemas/RegionAvailability' } } } }
+  /courses:
+    get:
+      tags: [courses]
+      operationId: listMyCourses
+      x-fr: [FR-035]
+      parameters:
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/CourseStatus' } }
+      responses:
+        '200': { description: 내 코스 목록, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/CourseSummary' } } } } }
+    post:
+      tags: [courses]
+      operationId: createCourse
+      x-fr: [FR-010, FR-011, FR-012, FR-013, FR-014, FR-015, FR-016, FR-017, FR-018, FR-021]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CourseRequest' }
+      responses:
+        '202': { description: 생성 시작. 코스를 조회해 진행을 확인한다, content: { application/json: { schema: { $ref: '#/components/schemas/CourseSummary' } } } }
+        '400': { $ref: '#/components/responses/Validation' }
+        '409': { $ref: '#/components/responses/Gate' }
+  /courses/{courseCode}:
+    get:
+      tags: [courses]
+      operationId: getCourse
+      x-fr: [FR-019, FR-020, FR-090, FR-093]
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/CourseCode' }
+      responses:
+        '200': { description: 현재 버전. failed면 G1 정보를 포함한다, content: { application/json: { schema: { $ref: '#/components/schemas/Course' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /courses/{courseCode}/retry:
+    post:
+      tags: [courses]
+      operationId: retryCourse
+      x-fr: [FR-019]
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/CourseCode' }
+      responses:
+        '202': { description: 재시도 시작 }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /courses/{courseCode}/versions:
+    get:
+      tags: [courses]
+      operationId: listCourseVersions
+      x-fr: [FR-035]
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/CourseCode' }
+      responses:
+        '200': { description: 버전 이력, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/CourseSummary' } } } } }
+  /courses/{courseCode}/confirm:
+    post:
+      tags: [courses]
+      operationId: confirmCourse
+      x-fr: [FR-045]
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/CourseCode' }
+      responses:
+        '200': { description: 이용 시작, content: { application/json: { schema: { $ref: '#/components/schemas/Course' } } } }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /courses/{courseCode}/complete:
+    post:
+      tags: [courses]
+      operationId: completeCourse
+      x-fr: [FR-057]
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/CourseCode' }
+      responses:
+        '200': { description: 이용 완료, content: { application/json: { schema: { $ref: '#/components/schemas/Course' } } } }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /courses/{courseCode}/regenerate:
+    post:
+      tags: [courses]
+      operationId: regenerateCourse
+      x-fr: [FR-034]
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/CourseCode' }
+      description: 조건을 다시 정해 같은 코드의 새 버전을 동기로 만든다. in_use이고 방문일 당일이면 이미 시작한 구간은 유지하고 남은 구간만 다시 구성한다(방문일 변경 불가). 사라지는 장소에 활성 예약이 있으면 cancelReservation 없이는 409 RESERVATION_CANCEL_REQUIRED.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - { $ref: '#/components/schemas/CourseRequest' }
+                - type: object
+                  properties:
+                    cancelReservation: { type: boolean, default: false }
+      responses:
+        '200': { description: 새 버전(이전 버전 상태를 승계), content: { application/json: { schema: { $ref: '#/components/schemas/Course' } } } }
+        '409': { description: 'G0·G1 차단, 수정 불가(COURSE_COMPLETED, VISIT_DATE_PASSED, NOT_MODIFIABLE), RESERVATION_CANCEL_REQUIRED', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /courses/{courseCode}/spots/{spotId}/alternatives:
+    get:
+      tags: [courses]
+      operationId: listAlternatives
+      x-fr: [FR-030, FR-033]
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/CourseCode' }
+        - { $ref: '#/components/parameters/SpotId' }
+        - { name: q, in: query, description: 직접 검색어, schema: { type: string, maxLength: 100 } }
+        - { name: includeNearby, in: query, description: 인근 지역까지 넓혀 찾기(FR-033), schema: { type: boolean } }
+        - { name: category, in: query, description: 업종 코드로 좁히기, schema: { type: string } }
+      responses:
+        '200':
+          description: 대안 목록. 없으면 suggestions를 채운다
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, suggestions]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      allOf:
+                        - { $ref: '#/components/schemas/PlaceSummary' }
+                        - type: object
+                          properties:
+                            estimatedCost: { type: integer }
+                            costDiff: { type: integer }
+                            overBudget: { type: boolean }
+                  suggestions: { type: array, items: { type: string, enum: [expand_region, change_category] } }
+  /courses/{courseCode}/spots/{spotId}/change-preview:
+    post:
+      tags: [courses]
+      operationId: previewSpotChange
+      x-fr: [FR-031, FR-032]
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/CourseCode' }
+        - { $ref: '#/components/parameters/SpotId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SpotChange' }
+      responses:
+        '200': { description: '저장 없는 전후 비교. 일정이 맞지 않으면 feasible=false와 issues를 채운다', content: { application/json: { schema: { $ref: '#/components/schemas/CourseComparison' } } } }
+  /courses/{courseCode}/spots/{spotId}/change:
+    post:
+      tags: [courses]
+      operationId: applySpotChange
+      x-fr: [FR-031, FR-032, FR-035]
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/CourseCode' }
+        - { $ref: '#/components/parameters/SpotId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SpotChange' }
+      responses:
+        '200': { description: 새 버전 생성, content: { application/json: { schema: { $ref: '#/components/schemas/Course' } } } }
+        '409': { description: 'OVER_BUDGET(overBudgetAmount), RESERVATION_CANCEL_REQUIRED(reservations), SCHEDULE_CONFLICT, SPOT_ALREADY_PASSED, COURSE_COMPLETED, VISIT_DATE_PASSED, STALE_VERSION', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /courses/{courseCode}/spots/{spotId}/booking-options:
+    get:
+      tags: [reservations]
+      operationId: getBookingOptions
+      x-fr: [FR-040, FR-043]
+      parameters:
+        - { $ref: '#/components/parameters/CourseCode' }
+        - { $ref: '#/components/parameters/SpotId' }
+      responses:
+        '200': { description: 시간대와 대기 현황, content: { application/json: { schema: { $ref: '#/components/schemas/BookingOptions' } } } }
+        '409': { $ref: '#/components/responses/Gate' }
+  /courses/{courseCode}/spots/{spotId}/reservations:
+    post:
+      tags: [reservations]
+      operationId: createReservation
+      x-fr: [FR-002, FR-041, FR-042, FR-043, FR-046]
+      x-role: user
+      parameters:
+        - { $ref: '#/components/parameters/CourseCode' }
+        - { $ref: '#/components/parameters/SpotId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReservationRequest' }
+      responses:
+        '201': { description: 확정 또는 대기, content: { application/json: { schema: { $ref: '#/components/schemas/Reservation' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/Gate' }
+  /reservations/{reservationId}:
+    delete:
+      tags: [reservations]
+      operationId: cancelReservation
+      x-fr: [FR-044]
+      x-role: user
+      parameters:
+        - { name: reservationId, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '204': { description: 취소 완료 }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /courses/{courseCode}/disruptions:
+    get:
+      tags: [disruptions]
+      operationId: listDisruptions
+      x-fr: [FR-050, FR-051]
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/CourseCode' }
+      responses:
+        '200': { description: 변동 목록, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Disruption' } } } } }
+    post:
+      tags: [disruptions]
+      operationId: reportProblem
+      x-fr: [FR-056]
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/CourseCode' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [spotId, problemType]
+              properties:
+                spotId: { type: integer, format: int64 }
+                problemType: { type: string, enum: [closed, unavailable, other] }
+                detail: { type: string, maxLength: 500 }
+      responses:
+        '200': { description: 같은 장소의 미결정 신고가 이미 있어 그것을 돌려준다, content: { application/json: { schema: { $ref: '#/components/schemas/Disruption' } } } }
+        '201': { description: 신고 접수와 대체안 생성, content: { application/json: { schema: { $ref: '#/components/schemas/Disruption' } } } }
+  /disruptions/{disruptionId}/decision:
+    post:
+      tags: [disruptions]
+      operationId: decideDisruption
+      x-fr: [FR-053, FR-054, FR-055]
+      security: []
+      parameters:
+        - { name: disruptionId, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: { type: string, enum: [approved, rejected, skipped, freetime], description: 'approve, reject, skip도 받는다' }
+                cancelReservation: { type: boolean, default: false }
+      responses:
+        '200': { description: 결정 반영(현재 버전 코스), content: { application/json: { schema: { $ref: '#/components/schemas/Course' } } } }
+        '409': { description: 'STALE_PROPOSAL(기준 버전이 바뀜. 다시 계산한 disruption을 본문에 담는다), PROPOSAL_EXPIRED, ALREADY_DECIDED, NO_PROPOSAL, RESERVATION_CANCEL_REQUIRED', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /courses/{courseCode}/review:
+    get:
+      tags: [reviews]
+      operationId: getReviewForm
+      x-fr: [FR-060, FR-062]
+      x-role: user
+      parameters:
+        - { $ref: '#/components/parameters/CourseCode' }
+      responses:
+        '200': { description: 평가 대상과 기존 상태, content: { application/json: { schema: { $ref: '#/components/schemas/ReviewForm' } } } }
+        '409': { $ref: '#/components/responses/Conflict' }
+    post:
+      tags: [reviews]
+      operationId: submitReview
+      x-fr: [FR-002, FR-060, FR-061, FR-062, FR-063, FR-064, FR-065]
+      x-role: user
+      parameters:
+        - { $ref: '#/components/parameters/CourseCode' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReviewSubmission' }
+      responses:
+        '201': { description: 평가 저장. 정상 또는 보류(G3) 상태를 돌려준다, content: { application/json: { schema: { $ref: '#/components/schemas/ReviewResult' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /partner/places:
+    get:
+      tags: [places]
+      operationId: listManagedPlaces
+      x-fr: [FR-005, FR-079]
+      x-role: store_admin
+      responses:
+        '200': { description: 담당 매장, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Place' } } } } }
+  /partner/places/{placeId}:
+    get:
+      tags: [places]
+      operationId: getManagedPlace
+      x-fr: [FR-005, FR-070]
+      x-role: store_admin
+      parameters:
+        - { $ref: '#/components/parameters/PlaceId' }
+      responses:
+        '200': { description: 매장 정보, content: { application/json: { schema: { $ref: '#/components/schemas/Place' } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    patch:
+      tags: [places]
+      operationId: updateManagedPlace
+      x-fr: [FR-005, FR-070, FR-071, FR-072, FR-073, FR-074]
+      x-role: store_admin
+      parameters:
+        - { $ref: '#/components/parameters/PlaceId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PlaceUpdate' }
+      responses:
+        '400': { $ref: '#/components/responses/Validation' }
+        '200': { description: '저장 완료. 가격 급변은 검수 대기로 기록하고 기존 가격을 유지한다(pendingPrice, review.pending). 변경 사유 누락은 400, 시간 순서나 음수 가격은 G4 409의 fields', content: { application/json: { schema: { $ref: '#/components/schemas/Place' } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Gate' }
+  /partner/places/{placeId}/change-logs:
+    get:
+      tags: [places]
+      operationId: listPlaceChangeLogs
+      x-fr: [FR-072, FR-082]
+      x-role: store_admin
+      parameters:
+        - { $ref: '#/components/parameters/PlaceId' }
+      responses:
+        '200': { description: 변경 이력, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/PlaceChangeLog' } } } } }
+  /gov/places:
+    get:
+      tags: [places]
+      operationId: listGovPlaces
+      x-fr: [FR-005]
+      x-role: gov_admin
+      responses:
+        '200': { description: 기관 등록 현황, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Place' } } } } }
+    post:
+      tags: [places]
+      operationId: registerTourismPlace
+      x-fr: [FR-075, FR-076, FR-077, FR-078]
+      x-role: gov_admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TourismRegistration' }
+      responses:
+        '201': { description: 등록 완료, content: { application/json: { schema: { $ref: '#/components/schemas/Place' } } } }
+        '200': { description: 'duplicateResolution=merge로 기존 장소의 빈 항목을 채움', content: { application/json: { schema: { $ref: '#/components/schemas/Place' } } } }
+        '400': { $ref: '#/components/responses/Validation' }
+        '409': { description: 중복 장소. duplicateResolution으로 다시 요청한다, content: { application/json: { schema: { $ref: '#/components/schemas/DuplicatePlace' } } } }
+  /admin/moderation/reviews:
+    get:
+      tags: [moderation]
+      operationId: listHeldReviews
+      x-fr: [FR-080]
+      x-role: admin
+      responses:
+        '200': { description: 보류 평가, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/HeldReview' } } } } }
+  /admin/moderation/reviews/{gateEventId}/decision:
+    post:
+      tags: [moderation]
+      operationId: decideHeldReview
+      x-fr: [FR-081, FR-083, FR-095]
+      x-role: admin
+      parameters:
+        - { $ref: '#/components/parameters/GateEventId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ModerationDecision' }
+      responses:
+        '204': { description: 판정 완료 }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /admin/moderation/price-changes:
+    get:
+      tags: [moderation]
+      operationId: listPendingPriceChanges
+      x-fr: [FR-080]
+      x-role: admin
+      responses:
+        '200': { description: 검수 대기 가격 변경, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/PlaceChangeLog' } } } } }
+  /admin/moderation/price-changes/{logId}/decision:
+    post:
+      tags: [moderation]
+      operationId: decidePriceChange
+      x-fr: [FR-082, FR-083]
+      x-role: admin
+      parameters:
+        - { name: logId, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ModerationDecision' }
+      responses:
+        '204': { description: 판정 완료 }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /notifications:
+    get:
+      tags: [notifications]
+      operationId: listNotifications
+      x-fr: [FR-051, FR-074]
+      security: []
+      parameters:
+        - { name: unreadOnly, in: query, schema: { type: boolean, default: false } }
+      responses:
+        '200': { description: 알림 목록, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Notification' } } } } }
+  /notifications/{notificationId}/read:
+    post:
+      tags: [notifications]
+      operationId: markNotificationRead
+      x-fr: [FR-051]
+      security: []
+      parameters:
+        - { name: notificationId, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '204': { description: 읽음 처리 }
+  /push-subscriptions:
+    post:
+      tags: [notifications]
+      operationId: subscribePush
+      x-fr: [FR-002, FR-051]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [endpoint, keys]
+              properties:
+                endpoint: { type: string, format: uri }
+                keys:
+                  type: object
+                  required: [p256dh, auth]
+                  properties:
+                    p256dh: { type: string }
+                    auth: { type: string }
+      responses:
+        '204': { description: 구독 저장 }
+components:
+  securitySchemes:
+    cookieAuth: { type: apiKey, in: cookie, name: hc_access }
+  parameters:
+    CourseCode: { name: courseCode, in: path, required: true, schema: { type: string, maxLength: 20 } }
+    SpotId: { name: spotId, in: path, required: true, schema: { type: integer, format: int64 } }
+    PlaceId: { name: placeId, in: path, required: true, schema: { type: integer, format: int64 } }
+    RegionCode: { name: regionCode, in: path, required: true, schema: { type: string } }
+    GateEventId: { name: gateEventId, in: path, required: true, schema: { type: integer, format: int64 } }
+  responses:
+    Validation: { description: 입력 오류, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Unauthorized: { description: 로그인 필요, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Forbidden: { description: 권한 없음, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    NotFound: { description: 대상 없음 또는 접근 불가, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Conflict: { description: 현재 상태에서 불가, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Gate: { description: 게이트 차단, content: { application/json: { schema: { $ref: '#/components/schemas/GateError' } } } }
+  schemas:
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string }
+        message: { type: string }
+        fields: { type: object, additionalProperties: { type: string } }
+    GateError:
+      type: object
+      description: FR-091 사유, 해제 주체, 다음 행동. 화면의 C2 차단 블록과 일대일 대응한다.
+      required: [code, message, gate, releaseActor, nextActions]
+      properties:
+        code: { type: string, enum: [GATE_BLOCKED] }
+        message: { type: string }
+        gate: { $ref: '#/components/schemas/GateInfo/properties/gate' }
+        releaseActor: { $ref: '#/components/schemas/GateInfo/properties/releaseActor' }
+        nextActions: { type: array, items: { type: string } }
+        contactPhone: { type: string, nullable: true, description: G2 전화 예약용 }
+    GateInfo:
+      type: object
+      required: [gate, reason, releaseActor, nextActions]
+      properties:
+        gate: { type: string, enum: [G0, G1, G2, G3, G4] }
+        reason: { type: string }
+        releaseActor: { type: string, enum: [user, store_admin, admin] }
+        nextActions: { type: array, items: { type: string } }
+    RoleCode: { type: string, enum: [user, store_admin, gov_admin, admin] }
+    SignupRequest:
+      type: object
+      required: [email, password, nickname, consents]
+      properties:
+        email: { type: string, format: email, maxLength: 200 }
+        password: { type: string, minLength: 10, writeOnly: true }
+        nickname: { type: string, maxLength: 50 }
+        consents: { type: array, items: { $ref: '#/components/schemas/Consent' } }
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, writeOnly: true }
+    Consent:
+      type: object
+      required: [type, agreed]
+      properties:
+        type: { type: string, enum: [location, preference, companion, push] }
+        agreed: { type: boolean }
+    Me:
+      type: object
+      required: [memberId, nickname, role]
+      properties:
+        memberId: { type: integer, format: int64 }
+        nickname: { type: string }
+        role: { $ref: '#/components/schemas/RoleCode' }
+        hasHistory: { type: boolean }
+    Region:
+      type: object
+      required: [regionCode, name]
+      properties:
+        regionCode: { type: string }
+        name: { type: string }
+        parentCode: { type: string, nullable: true }
+    RegionAvailability:
+      type: object
+      required: [regionCode, activePlaceCount, passed]
+      properties:
+        regionCode: { type: string }
+        activePlaceCount: { type: integer }
+        passed: { type: boolean }
+        block: { allOf: [{ $ref: '#/components/schemas/GateInfo' }], nullable: true }
+    Preference:
+      type: object
+      required: [category, code]
+      properties:
+        category: { type: string, enum: [food, activity] }
+        code: { type: string }
+    CourseRequest:
+      type: object
+      required: [regionCode, visitDate, timeFrom, timeTo, budgetType, budgetAmount, partySize, transport, consented]
+      properties:
+        regionCode: { type: string }
+        includeNearby: { type: boolean, default: false }
+        visitDate: { type: string, format: date }
+        timeFrom: { type: string, example: '10:00' }
+        timeTo: { type: string, example: '21:00' }
+        budgetType: { type: string, enum: [total, per_person] }
+        budgetAmount: { type: integer, minimum: 1 }
+        companionType: { type: string, enum: [alone, couple, friends, family, kids], description: 'FR-010 동행자 5종. kids는 아이 동반' }
+        partySize: { type: integer, minimum: 1 }
+        preferences: { type: array, items: { $ref: '#/components/schemas/Preference' } }
+        mood: { type: string, enum: [quiet, lively, sentimental, romantic, active, relaxed] }
+        indoorOutdoorPref: { type: string, enum: [any, indoor, outdoor] }
+        transport: { type: string, enum: [walk, car, public_transit] }
+        consented: { type: boolean, description: FR-003. false면 저장하지 않고 400 }
+    CourseStatus: { type: string, enum: [generating, active, in_use, completed, archived, failed, proposed] }
+    CourseSummary:
+      type: object
+      required: [courseCode, versionNo, status]
+      properties:
+        courseCode: { type: string }
+        versionNo: { type: integer }
+        status: { $ref: '#/components/schemas/CourseStatus' }
+        visitDate: { type: string, format: date }
+        regionName: { type: string }
+        totalCost: { type: integer }
+        changeReason: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+    Course:
+      allOf:
+        - { $ref: '#/components/schemas/CourseSummary' }
+        - type: object
+          required: [spots, legs, budget]
+          properties:
+            engine: { type: string, enum: [rule, claude] }
+            weatherApplied: { type: boolean }
+            currentStep: { type: integer, minimum: 1, maximum: 5 }
+            budget:
+              type: object
+              required: [total, spent, remaining, exceeded]
+              properties:
+                total: { type: integer }
+                spent: { type: integer }
+                remaining: { type: integer }
+                exceeded: { type: boolean }
+            spots: { type: array, items: { $ref: '#/components/schemas/CourseSpot' } }
+            legs: { type: array, items: { $ref: '#/components/schemas/CourseLeg' } }
+            block: { allOf: [{ $ref: '#/components/schemas/GateInfo' }], nullable: true }
+            pendingDisruptionCount: { type: integer }
+    CourseSpot:
+      type: object
+      required: [spotId, spotType, visitOrder, stayMinutes, estimatedCost, reservationStatus]
+      properties:
+        spotId: { type: integer, format: int64 }
+        spotType: { type: string, enum: [place, free_time] }
+        visitOrder: { type: integer }
+        stayMinutes: { type: integer }
+        estimatedCost: { type: integer }
+        reservationStatus: { type: string, enum: [none, reserved, waiting] }
+        place: { allOf: [{ $ref: '#/components/schemas/PlaceSummary' }], nullable: true }
+        weatherWarning: { type: boolean }
+        closed: { type: boolean }
+    CourseLeg:
+      type: object
+      required: [fromSpotId, toSpotId, transport, travelMinutes, distanceKm]
+      properties:
+        fromSpotId: { type: integer, format: int64 }
+        toSpotId: { type: integer, format: int64 }
+        transport: { type: string, enum: [walk, car, public_transit] }
+        travelMinutes: { type: integer }
+        distanceKm: { type: number }
+        isEstimated: { type: boolean }
+    SpotChange:
+      type: object
+      required: [placeId]
+      properties:
+        placeId: { type: integer, format: int64 }
+        acceptOverBudget: { type: boolean, default: false }
+        cancelReservation: { type: boolean, default: false }
+        reason: { type: string, maxLength: 200, description: 변경 사유에 덧붙일 메모 }
+    CourseComparison:
+      type: object
+      required: [before, after, costDiff, travelDiff, overBudgetBy]
+      properties:
+        before: { $ref: '#/components/schemas/Course' }
+        after: { $ref: '#/components/schemas/Course' }
+        costDiff: { type: integer }
+        travelDiff: { type: integer }
+        stayDiff: { type: integer }
+        overBudgetBy: { type: integer }
+        reservationConflict: { type: boolean }
+        reservationWarnings: { type: array, items: { type: string }, description: 사라지는 예약, 도착 시각과 어긋나는 예약 }
+        schedule:
+          type: object
+          description: 구간별 시작·종료 시각(HH:MM). after의 spotId는 새로 들어온 구간이면 null
+          properties:
+            before: { type: array, items: { type: object } }
+            after: { type: array, items: { type: object } }
+        feasible: { type: boolean, description: change-preview에서만. false면 issues에 사유 }
+        issues: { type: array, items: { type: string } }
+    PlaceSummary:
+      type: object
+      required: [placeId, name, category, indoorOutdoor]
+      properties:
+        placeId: { type: integer, format: int64 }
+        name: { type: string }
+        category: { type: string }
+        indoorOutdoor: { type: string, enum: [indoor, outdoor, both] }
+        address: { type: string }
+        avgPrice: { type: integer, nullable: true }
+        avgRating: { type: number, nullable: true }
+        reviewSummary: { type: string, nullable: true }
+        parkingAvailable: { type: boolean, nullable: true }
+        bookingAvailable: { type: boolean, nullable: true }
+        distanceKm: { type: number, nullable: true }
+        staleWarning: { type: boolean }
+    Place:
+      allOf:
+        - { $ref: '#/components/schemas/PlaceSummary' }
+        - type: object
+          properties:
+            openTime: { type: string, nullable: true }
+            closeTime: { type: string, nullable: true }
+            breakStart: { type: string, nullable: true }
+            breakEnd: { type: string, nullable: true }
+            weeklyClosures: { type: array, items: { type: integer, minimum: 0, maximum: 6 } }
+            tempClosures: { type: array, items: { type: string, format: date } }
+            pendingPrice: { type: integer, nullable: true }
+            eventStart: { type: string, format: date, nullable: true }
+            eventEnd: { type: string, format: date, nullable: true }
+            isActive: { type: boolean }
+            description: { type: string, nullable: true }
+            phone: { type: string, nullable: true }
+    PlaceUpdate:
+      type: object
+      required: [changeReason]
+      properties:
+        changeReason: { type: string, minLength: 1, maxLength: 500 }
+        openTime: { type: string }
+        closeTime: { type: string }
+        breakStart: { type: string, nullable: true }
+        breakEnd: { type: string, nullable: true }
+        weeklyClosures: { type: array, items: { type: integer, minimum: 0, maximum: 6 } }
+        tempClosures: { type: array, items: { type: string, format: date }, description: '오늘 이후 임시휴무 전체 목록. 보낸 목록으로 바꾼다. 과거 날짜는 G4' }
+        avgPrice: { type: integer, description: '0 이상. 음수는 400이 아니라 G4(409)로 fields.avgPrice에 담아 돌려준다' }
+    PlaceChangeLog:
+      type: object
+      required: [logId, fieldName, changedAt, reviewStatus]
+      properties:
+        logId: { type: integer, format: int64 }
+        placeName: { type: string }
+        fieldName: { type: string }
+        oldValue: { type: string, nullable: true }
+        newValue: { type: string, nullable: true }
+        changeReason: { type: string }
+        changedAt: { type: string, format: date-time }
+        reviewStatus: { type: string, enum: [applied, pending, approved, rejected] }
+        reviewNote: { type: string, nullable: true }
+    TourismRegistration:
+      type: object
+      required: [name, address, latitude, longitude, category, indoorOutdoor]
+      properties:
+        name: { type: string, maxLength: 100 }
+        address: { type: string, maxLength: 300 }
+        latitude: { type: number }
+        longitude: { type: number }
+        regionCode: { type: string, description: 생략하면 소속 기관의 지역 }
+        avgPrice: { type: integer, minimum: 0 }
+        phone: { type: string, maxLength: 20 }
+        category: { type: string }
+        indoorOutdoor: { type: string, enum: [indoor, outdoor, both] }
+        description: { type: string }
+        openTime: { type: string }
+        closeTime: { type: string }
+        eventStart: { type: string, format: date }
+        eventEnd: { type: string, format: date }
+        duplicateResolution: { type: string, enum: [merge, separate] }
+        mergeTargetPlaceId: { type: integer, format: int64 }
+    DuplicatePlace:
+      type: object
+      required: [code, message, existing]
+      properties:
+        code: { type: string, enum: [DUPLICATE_PLACE] }
+        message: { type: string }
+        existing: { $ref: '#/components/schemas/Place' }
+        candidates: { type: array, items: { $ref: '#/components/schemas/Place' } }
+        nextActions: { type: array, items: { type: string, enum: [merge, separate] } }
+    WithdrawRequest:
+      type: object
+      required: [password]
+      properties:
+        password: { type: string, minLength: 1 }
+        confirmCancelReservationIds: { type: array, items: { type: integer, format: int64 }, description: 취소를 확인한 활성 예약 번호 }
+    BookingOptions:
+      type: object
+      required: [available, slots, isSimulated]
+      properties:
+        available: { type: boolean }
+        isSimulated: { type: boolean, description: R8 시뮬레이션이면 화면에 표시한다 }
+        waitingTeams: { type: integer, nullable: true }
+        estimatedWaitMinutes: { type: integer, nullable: true }
+        slots:
+          type: array
+          items:
+            type: object
+            required: [time, available]
+            properties:
+              time: { type: string }
+              available: { type: boolean }
+    ReservationRequest:
+      type: object
+      required: [reservedTime, partySize]
+      properties:
+        reservedTime: { type: string, format: date-time }
+        partySize: { type: integer, minimum: 1 }
+        joinWaitlist: { type: boolean, default: false }
+    Reservation:
+      type: object
+      required: [reservationId, status, reservedTime, partySize, isSimulated]
+      description: 수수료 정보는 응답에 포함하지 않는다 (FR-046).
+      properties:
+        reservationId: { type: integer, format: int64 }
+        status: { type: string, enum: [pending, waiting, confirmed, cancelled, completed] }
+        reservedTime: { type: string, format: date-time }
+        partySize: { type: integer }
+        externalBookingId: { type: string, nullable: true }
+        isSimulated: { type: boolean }
+    Disruption:
+      type: object
+      required: [disruptionId, type, reason, decision, createdAt]
+      properties:
+        disruptionId: { type: integer, format: int64 }
+        type: { type: string, enum: [weather, closure, traffic, booking, store_change, user_report] }
+        reason: { type: string }
+        decision: { type: string, enum: [pending, approved, rejected, skipped, freetime, expired] }
+        affectedSpotId: { type: integer, format: int64, nullable: true }
+        affectedPlaceName: { type: string, nullable: true }
+        comparison: { allOf: [{ $ref: '#/components/schemas/CourseComparison' }], nullable: true }
+        noAlternative: { type: boolean }
+        options: { type: array, items: { type: string, enum: [approved, rejected, skipped, freetime] }, description: 지금 선택할 수 있는 결정 }
+        detectedAt: { type: string, format: date-time }
+        notifiedAt: { type: string, format: date-time, nullable: true }
+        expiresAt: { type: string, format: date-time, nullable: true }
+        createdAt: { type: string, format: date-time }
+    ReviewForm:
+      type: object
+      required: [spots, deadline]
+      properties:
+        spots: { type: array, items: { $ref: '#/components/schemas/CourseSpot' } }
+        deadline: { type: string, format: date-time }
+        result: { allOf: [{ $ref: '#/components/schemas/ReviewResult' }], nullable: true }
+    ReviewSubmission:
+      type: object
+      required: [spotReviews, satisfaction, routeSatisfaction, budgetFit, revisitIntent]
+      properties:
+        spotReviews:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [placeId, rating]
+            properties:
+              placeId: { type: integer, format: int64 }
+              rating: { type: integer, minimum: 1, maximum: 5 }
+              comment: { type: string, maxLength: 2000 }
+        satisfaction: { type: integer, minimum: 1, maximum: 5 }
+        routeSatisfaction: { type: integer, minimum: 1, maximum: 5 }
+        budgetFit: { type: integer, minimum: 1, maximum: 5 }
+        revisitIntent: { type: boolean }
+    ReviewResult:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [normal, held, rejected] }
+        block: { allOf: [{ $ref: '#/components/schemas/GateInfo' }], nullable: true }
+    HeldReview:
+      type: object
+      required: [gateEventId, reason, createdAt]
+      properties:
+        gateEventId: { type: integer, format: int64 }
+        reason: { type: string }
+        memberMasked: { type: string }
+        courseCode: { type: string }
+        ratings: { type: array, items: { type: object, additionalProperties: true } }
+        createdAt: { type: string, format: date-time }
+    ModerationDecision:
+      type: object
+      required: [decision]
+      properties:
+        decision: { type: string, enum: [approve, reject] }
+        note: { type: string, maxLength: 500 }
+    Notification:
+      type: object
+      required: [notificationId, type, title, createdAt]
+      properties:
+        notificationId: { type: integer, format: int64 }
+        type: { type: string }
+        title: { type: string }
+        body: { type: string }
+        courseCode: { type: string, nullable: true }
+        disruptionId: { type: integer, format: int64, nullable: true }
+        readAt: { type: string, format: date-time, nullable: true }
+        createdAt: { type: string, format: date-time }

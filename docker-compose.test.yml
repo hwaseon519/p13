@@ -1,0 +1,23 @@
+# 통합 테스트 전용 MariaDB. 팀 DB에서는 테스트하지 않는다 (CLAUDE.md).
+services:
+  mariadb-test:
+    image: mariadb:12.1
+    container_name: harucourse-mariadb-test
+    environment:
+      MARIADB_ROOT_PASSWORD: ${TEST_DB_ROOT_PASSWORD:-test-root-only}
+      MARIADB_DATABASE: harucourse_test
+      MARIADB_USER: harucourse
+      MARIADB_PASSWORD: ${TEST_DB_PASSWORD:-test-only}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-time-zone=+09:00
+      - --sql-mode=STRICT_TRANS_TABLES,NO_ENGINE_SUBSTITUTION
+    ports:
+      - "3307:3306"
+    tmpfs:
+      - /var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 3s
+      retries: 30

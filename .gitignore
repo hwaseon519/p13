@@ -1,0 +1,46 @@
+# secrets
+.env
+.env.*
+!.env.example
+!.env.test.example
+Intent-Plan.md
+
+# node
+node_modules/
+dist/
+build/
+coverage/
+*.log
+*.tsbuildinfo
+
+# test output
+frontend/test-results/
+frontend/playwright-report/
+
+# os / editor
+.DS_Store
+Thumbs.db
+*.tmp
+*.swp
+.vscode/
+.idea/
+
+# runtime
+.run/
+
+# uploads / large data
+uploads/
+**/uploads/
+*.sql.gz
+*.dump
+dump*.sql
+*_dump.sql
+backup*.sql
+*.bak
+
+# credentials
+*.pem
+*.key
+*.p12
+.npmrc
+.git-credentials
