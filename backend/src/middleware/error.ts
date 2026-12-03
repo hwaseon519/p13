@@ -22,6 +22,11 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     res.status(err.status).json({ code: err.code, message: err.message, ...err.extra });
     return;
   }
+  // 2차 R2-12: 일괄 등록 파일이 크기 제한(2MB)을 넘으면 413
+  if (err?.type === 'entity.too.large') {
+    res.status(413).json({ code: 'PAYLOAD_TOO_LARGE', message: '파일이 너무 커요. 2MB 이하로 나누어 올려 주세요' });
+    return;
+  }
   if (err?.type === 'entity.parse.failed') {
     res.status(400).json({ code: 'VALIDATION', message: '요청 본문 형식이 올바르지 않습니다' });
     return;

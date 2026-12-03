@@ -76,6 +76,8 @@ onBeforeUnmount(() => {
 .modal-body { padding: var(--s2) var(--s6) var(--s5); overflow-y: auto; }
 .modal-foot { padding: var(--s4) var(--s6) var(--s5); display: flex; gap: var(--s2); justify-content: flex-end; flex-wrap: wrap; border-top: 1px solid var(--border); }
 .modal-back.sheet { align-items: flex-end; }
+/* 2차 R2-10 (FR-303): 좁은 화면은 모든 창을 아래에서 올라오는 시트로, 하단 안전 영역 확보 */
+@media (max-width: 640px) { .modal-back { align-items: flex-end; padding: 0; } .modal-back .modal-panel { width: 100% !important; max-width: 100%; border-radius: var(--r-xl) var(--r-xl) 0 0; max-height: 90vh; padding-bottom: env(safe-area-inset-bottom); } }
 .modal-back.sheet .modal-panel { border-radius: var(--r-xl) var(--r-xl) 0 0; max-height: 85vh; width: min(var(--w), 100%); }
 @media (min-width: 900px) { .modal-back.sheet { align-items: stretch; justify-content: flex-end; padding: 0; } .modal-back.sheet .modal-panel { border-radius: var(--r-xl) 0 0 var(--r-xl); max-height: 100vh; height: 100vh; } }
 </style>

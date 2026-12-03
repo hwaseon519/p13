@@ -56,15 +56,26 @@ describe('US1 코스 생성 (시나리오 1~3)', () => {
     expect((await g.post('/api/v1/courses').send(validCourseBody('T01', { budgetAmount: 0 }))).status).toBe(400);
   });
 
-  it('시나리오 3: 날씨 조회 실패면 failed와 G1, retry는 같은 코스를 다시 생성한다', async () => {
+  // 2차 변경(spec 002 FR-285, Assumptions "1차 명세와 다른 점"): 날씨 장애는 G1이 아니라 날씨 반영 없이 생성한다.
+  // G1·입력 조건 보존·retry(1차 시나리오 3, RG-12)는 추천엔진 장애로 계속 확인한다.
+  it('시나리오 3: 추천엔진 장애면 failed와 G1, retry는 같은 코스를 다시 생성한다 (날씨 장애는 생성 성공)', async () => {
     weatherSimulator.setScenario('fail', 'T01', futureDate(5));
+    const w = guestAgent();
+    const wr = await w.post('/api/v1/courses').send(validCourseBody('T01', { visitDate: futureDate(5) }));
+    const wc = await waitCourse(w, wr.body.courseCode);
+    expect(wc.status).toBe('active');
+    expect(wc.weatherApplied).toBe(false);
+    weatherSimulator.setScenario('clear', 'T01', futureDate(5));
+
+    const engine = getAdapter('recommendation');
+    setAdapter('recommendation', { name: 'rule', recommend: async () => { throw new Error('engine down (test)'); } });
     const g = guestAgent();
     const r = await g.post('/api/v1/courses').send(validCourseBody('T01', { visitDate: futureDate(5) }));
     const failed = await waitCourse(g, r.body.courseCode);
+    setAdapter('recommendation', engine);
     expect(failed.status).toBe('failed');
     expect(failed.block.gate).toBe('G1');
     expect(failed.request.budgetAmount).toBe(200000); // 입력 조건 유지
-    weatherSimulator.setScenario('clear', 'T01', futureDate(5));
     const rt = await g.post(`/api/v1/courses/${r.body.courseCode}/retry`);
     expect(rt.status).toBe(202);
     const ok = await waitCourse(g, r.body.courseCode);

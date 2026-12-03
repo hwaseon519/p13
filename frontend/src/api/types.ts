@@ -36,6 +36,19 @@ export interface Region {
   regionCode: string;
   name: string;
   parentCode?: string | null;
+  /** 2차 R2-2 (FR-222) */
+  activePlaceCount?: number;
+  parentName?: string | null;
+  shortName?: string;
+  level?: 'province' | 'district';
+}
+export type RegionV2 = Region;
+/** 2차 R2-2: 시·도와 공개된 시·군·구 수 */
+export interface Province {
+  regionCode: string;
+  name: string;
+  shortName: string;
+  openDistrictCount: number;
 }
 export interface RegionAvailability {
   regionCode: string;
@@ -77,6 +90,10 @@ export interface CourseSummary {
   totalCost?: number;
   changeReason?: string | null;
   createdAt?: string;
+  /** 2차 R2-7 (FR-273) 목록 항목 */
+  saved?: boolean;
+  savedAt?: string | null;
+  placeCount?: number;
 }
 export interface PlaceSummary {
   placeId: number;
@@ -99,6 +116,18 @@ export interface PlaceSummary {
   closeTime?: string | null;
   lat?: number;
   lng?: number;
+  /** 2차 R2-6 (FR-261~263) */
+  photo?: PlacePhotoInfo | null;
+  breakStart?: string | null;
+  breakEnd?: string | null;
+  weeklyClosedDays?: number[];
+  closedOnVisitDate?: boolean;
+  active?: boolean;
+}
+export interface PlacePhotoInfo {
+  url: string;
+  source: string;
+  license: string;
 }
 export interface CourseSpot {
   spotId: number;
@@ -110,6 +139,16 @@ export interface CourseSpot {
   place?: PlaceSummary | null;
   weatherWarning?: boolean;
   closed?: boolean;
+  /** 2차 R2-3·R2-5 (FR-231, FR-251): 방문 시각과 누적 비용 */
+  arriveTime?: string | null;
+  startTime?: string | null;
+  endTime?: string | null;
+  waitMinutes?: number;
+  cumulativeCost?: number;
+  remainingBudget?: number;
+  /** 2차 R2-4 (FR-244) */
+  changeable?: boolean;
+  changeBlockedReason?: string | null;
 }
 export interface CourseLeg {
   fromSpotId: number;
@@ -151,6 +190,35 @@ export interface Course extends CourseSummary {
   legs: CourseLeg[];
   block?: GateInfo | null;
   pendingDisruptionCount?: number;
+  /** 2차 R2-5 (FR-251, FR-253) */
+  timesEstimated?: boolean;
+  mapPoints?: MapPoint[];
+  missingMapPoints?: number;
+  /** 2차 R2-3 (FR-233) */
+  perPersonCost?: number | null;
+  perPersonRemaining?: number | null;
+  /** 2차 R2-8 (FR-284) */
+  weather?: WeatherSummaryInfo;
+  /** 2차 R2-7 (FR-271~275) */
+  saved?: boolean;
+  savedAt?: string | null;
+  deletable?: boolean;
+  deleteBlockedReason?: string | null;
+  deleteHowTo?: string | null;
+}
+export interface MapPoint {
+  spotId: number;
+  order: number;
+  name: string;
+  lat: number;
+  lng: number;
+}
+export interface WeatherSummaryInfo {
+  applied: boolean;
+  precipType: 'none' | 'rain' | 'snow' | 'mixed' | null;
+  precipFrom: string | null;
+  precipPart: 'am' | 'pm' | 'allday' | null;
+  message: string;
 }
 
 export interface AppNotification {
@@ -226,6 +294,8 @@ export interface Alternative extends PlaceSummary {
   estimatedCost: number;
   costDiff: number;
   overBudget: boolean;
+  /** 2차 R2-4 (FR-242) 앞뒤 이동시간 증감(분) */
+  travelDiffMinutes?: number;
 }
 export interface AlternativesResult {
   items: Alternative[];
@@ -315,6 +385,16 @@ export interface ReviewForm {
 export interface ReviewResult {
   status: 'normal' | 'held' | 'rejected';
   block: GateInfo | null;
+  /** 2차 R2-9 (FR-291, FR-292) */
+  tasteChanges?: TasteChange[];
+  learningConsent?: boolean;
+}
+export interface TasteChange {
+  prefCategory: string;
+  prefCode: string;
+  label: string;
+  direction: 'up' | 'down';
+  message: string;
 }
 export interface ReviewSubmission {
   spotReviews: { placeId: number; rating: number; comment?: string }[];
@@ -357,6 +437,8 @@ export interface ChangeLog {
   changedAt: string;
   reviewStatus: ChangeReviewStatus;
   reviewNote: string | null;
+  /** 2차 R2-12 (FR-326) 운영자가 고친 항목 표시 */
+  changedByRole?: string | null;
 }
 export interface GovPlaceInput {
   name: string;
@@ -405,4 +487,100 @@ export type ModerationDecision = 'approve' | 'reject';
 export interface TasteAnswer {
   category: 'food' | 'activity';
   code: string;
+}
+
+// ---------- 2차 관리자 (R2-11~13) ----------
+export interface AdminPlaceInput {
+  name: string;
+  category: string;
+  regionCode: string;
+  address: string;
+  lat: number;
+  lng: number;
+  avgPrice?: number | null;
+  openTime?: string | null;
+  closeTime?: string | null;
+  breakStart?: string | null;
+  breakEnd?: string | null;
+  avgStayMinutes?: number | null;
+  indoorOutdoor: 'indoor' | 'outdoor' | 'both';
+  parkingAvailable?: boolean | null;
+  bookingAvailable?: boolean | null;
+  phone?: string | null;
+  description?: string | null;
+  moodTags?: string | null;
+  photoUrl?: string | null;
+  photoSource?: string | null;
+  photoLicense?: string | null;
+  mergeInto?: number | null;
+  forceSeparate?: boolean;
+}
+export interface AdminPlace extends PlaceView {
+  regionCode: string;
+  regionName: string;
+  sourceType: string;
+  organizationName: string | null;
+  avgStayMinutes: number | null;
+  moodTags: string | null;
+  photoUrl: string | null;
+  photoSource: string | null;
+  photoLicense: string | null;
+  updatedAt: string | null;
+  active: boolean;
+  notifiedCourses?: number;
+  changedFields?: string[];
+}
+export interface AdminPlacePage {
+  items: AdminPlace[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+export interface ImportRow {
+  line: number;
+  name: string;
+  status: 'valid' | 'warning' | 'error';
+  messages: string[];
+  duplicateOf: number | null;
+}
+export interface ImportJob {
+  jobId: number;
+  status: 'previewed' | 'committed' | 'expired';
+  totalRows: number;
+  validRows: number;
+  errorRows: number;
+  warningRows: number;
+  successRows: number | null;
+  failedRows: number | null;
+  rows: ImportRow[];
+}
+export interface AdminRegion {
+  regionCode: string;
+  name: string;
+  shortName: string;
+  level: 'province' | 'district';
+  parentCode: string | null;
+  isOpen: boolean;
+  centerLat: number | null;
+  centerLng: number | null;
+  activePlaceCount: number;
+  categoryCounts: Record<string, number>;
+  threshold: number;
+  meetsThreshold: boolean | null;
+  adjacentCodes: string[];
+}
+export interface AdminDashboard {
+  period: { from: string; to: string };
+  empty: boolean;
+  cards: {
+    totalMembers: number;
+    membersByRole: Record<string, number>;
+    newMembers: number;
+    courseCount: number;
+    avgSatisfaction: number | null;
+    avgRouteSatisfaction: number | null;
+  };
+  dailyCourses: { date: string; count: number }[];
+  regionCourses: { regionCode: string; name: string; count: number }[];
+  topPlaces: { placeId: number; name: string; regionName: string; category: string; includedCount: number; avgRating: number | null }[];
 }

@@ -14,6 +14,8 @@ export const PERMISSIONS = [
   'account:manage',
   'rbac:view',
   'dashboard:admin',
+  'place:manage_all',
+  'region:manage',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -21,7 +23,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
   user: ['course:create', 'course:manage_own', 'reservation:manage_own', 'review:create', 'notification:read_own'],
   store_admin: ['place:manage_own', 'notification:read_own'],
   gov_admin: ['place:register_gov', 'notification:read_own'],
-  admin: ['moderation:review', 'moderation:price', 'account:manage', 'rbac:view', 'dashboard:admin'],
+  admin: ['moderation:review', 'moderation:price', 'account:manage', 'rbac:view', 'dashboard:admin', 'place:manage_all', 'region:manage'],
 };
 
 export const ROLE_LABEL: Record<Role, string> = {

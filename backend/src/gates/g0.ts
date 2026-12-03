@@ -16,7 +16,8 @@ export interface Availability {
 
 /** FR-012 G0: 지역의 활성 장소 수가 기준 미만이면 코스 생성을 막는다. */
 export async function regionAvailability(regionCode: string, includeNearby: boolean): Promise<Availability | null> {
-  const region = await one(pool, 'SELECT region_code, name FROM region WHERE region_code = ?', [regionCode]);
+  // 2차 FR-222·FR-332: 시·도와 비공개 지역은 고를 수 없는 지역으로 다룬다 (1차 "존재하지 않는 지역"과 같은 응답).
+  const region = await one(pool, "SELECT region_code, name FROM region WHERE region_code = ? AND level = 'district' AND is_open = TRUE", [regionCode]);
   if (!region) return null;
   const threshold = await getNumberSetting('g0.min_places');
   const scope = await regionScope(regionCode, includeNearby);

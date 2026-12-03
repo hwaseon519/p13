@@ -29,8 +29,11 @@ export class WeatherSimulator implements WeatherProvider {
   async forecast(regionCode: string, date: string): Promise<Forecast> {
     const s = this.pick(regionCode, date);
     if (s === 'fail') throw new Error('weather provider unavailable (simulated)');
-    if (s === 'no_forecast') return { available: false, rain: false, rainFromMinute: null, summary: '아직 예보가 없어요' };
-    if (s === 'rain') return { available: true, rain: true, rainFromMinute: 12 * 60, summary: '12시부터 비 예보' };
-    return { available: true, rain: false, rainFromMinute: null, summary: '맑음' };
+    if (s === 'no_forecast') return { available: false, rain: false, rainFromMinute: null, summary: '아직 예보가 없어요', precipType: 'none' };
+    if (s === 'rain' || s === 'snow' || s === 'mixed') {
+      const label = s === 'rain' ? '비' : s === 'snow' ? '눈' : '비 또는 눈';
+      return { available: true, rain: true, rainFromMinute: 12 * 60, summary: `12시부터 ${label} 예보`, precipType: s, precipFromMinute: 12 * 60, part: 'pm' };
+    }
+    return { available: true, rain: false, rainFromMinute: null, summary: '맑음', precipType: 'none' };
   }
 }

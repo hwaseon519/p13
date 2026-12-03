@@ -29,8 +29,17 @@ export const prefCategoryOf = (code: string) => ((FOOD_CODES as readonly string[
  *    - 선호하지 않았지만 평균 4점 이상(평가 2건 이상): 가중치를 1.5 이상으로
  * 취향 프로필 저장에는 동의(preference)가 필요하다 (FR-003). 동의가 없으면 아무것도 저장하지 않는다.
  */
-export async function applyNormalReview(memberId: number, courseId: number, db: Db): Promise<{ updated: string[] }> {
-  if (!(await hasConsent(memberId, 'preference', db))) return { updated: [] };
+/** 2차 R2-9 (FR-291): 적용 전후 가중치를 비교한 취향 변화. 학습 규칙과 값은 1차 그대로다. */
+export interface TasteChange {
+  prefCategory: 'food' | 'activity';
+  prefCode: string;
+  direction: 'up' | 'down';
+  before: number;
+  after: number;
+}
+
+export async function applyNormalReview(memberId: number, courseId: number, db: Db): Promise<{ updated: string[]; changes: TasteChange[] }> {
+  if (!(await hasConsent(memberId, 'preference', db))) return { updated: [], changes: [] };
 
   const thisCourse = await query<{ code: string; avg: number }>(
     db,
@@ -40,7 +49,7 @@ export async function applyNormalReview(memberId: number, courseId: number, db: 
       GROUP BY p.category`,
     [memberId, courseId],
   );
-  if (!thisCourse.length) return { updated: [] };
+  if (!thisCourse.length) return { updated: [], changes: [] };
 
   const history = await query<{ code: string; n: number; avg: number }>(
     db,
@@ -68,7 +77,9 @@ export async function applyNormalReview(memberId: number, courseId: number, db: 
   );
 
   const updated: string[] = [];
+  const changes: TasteChange[] = [];
   for (const row of thisCourse) {
+    const before = round2(current.get(row.code) ?? LEARNING.base);
     let w = (current.get(row.code) ?? LEARNING.base) + (Number(row.avg) - 3) * LEARNING.step;
     const h = hist.get(row.code);
     if (h && Number(h.n) >= LEARNING.gapMinReviews) {
@@ -83,6 +94,7 @@ export async function applyNormalReview(memberId: number, courseId: number, db: 
       [memberId, prefCategoryOf(row.code), row.code, w],
     );
     updated.push(row.code);
+    if (w !== before) changes.push({ prefCategory: prefCategoryOf(row.code) as TasteChange['prefCategory'], prefCode: row.code, direction: w > before ? 'up' : 'down', before, after: w });
   }
-  return { updated };
+  return { updated, changes };
 }

@@ -244,7 +244,7 @@ const placeOptions = computed(() => places.value.map((p) => ({ value: p.placeId,
                   <td>{{ FIELD_LABEL[l.fieldName] ?? l.fieldName }}</td>
                   <td>{{ formatLogValue(l.fieldName, l.oldValue) }}</td>
                   <td>{{ formatLogValue(l.fieldName, l.newValue) }}</td>
-                  <td>{{ l.changeReason }}</td>
+                  <td>{{ l.changeReason }}<span v-if="l.changedByRole === 'admin'" class="small" style="display: block; color: var(--warning-600); font-weight: 700" data-testid="admin-edit">▲ 운영자 수정</span></td>
                   <td><StatusBadge :kind="LOG_STATUS[l.reviewStatus]?.kind ?? 'neutral'" :label="LOG_STATUS[l.reviewStatus]?.label ?? l.reviewStatus" /><span v-if="l.reviewNote" class="small muted" style="display: block">{{ l.reviewNote }}</span></td>
                 </tr>
               </tbody>

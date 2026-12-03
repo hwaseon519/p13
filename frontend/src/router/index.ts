@@ -31,6 +31,11 @@ export const routes: RouteRecordRaw[] = [
   { path: '/partner/places', name: 'partner-places', component: () => import('@/views/PartnerPlacesView.vue'), meta: { title: '제휴 매장 관리(S7)', roles: ['store_admin'], permissions: ['place:manage_own'] } },
   { path: '/gov/places', name: 'gov-places', component: () => import('@/views/GovPlacesView.vue'), meta: { title: '지역 관광 정보(S8)', roles: ['gov_admin'], permissions: ['place:register_gov'] } },
   { path: '/admin/moderation', name: 'admin-moderation', component: () => import('@/views/ModerationView.vue'), meta: { title: '운영 검수', roles: ['admin'], permissions: ['moderation:review'] } },
+  // 2차 R2-11~13 운영자 화면
+  { path: '/admin/dashboard', name: 'admin-dashboard', component: () => import('@/views/admin/DashboardView.vue'), meta: { title: '운영 현황판', roles: ['admin'], permissions: ['dashboard:admin'] } },
+  { path: '/admin/places', name: 'admin-places', component: () => import('@/views/admin/PlacesView.vue'), meta: { title: '장소 관리', roles: ['admin'], permissions: ['place:manage_all'] } },
+  { path: '/admin/places/import', name: 'admin-place-import', component: () => import('@/views/admin/PlaceImportView.vue'), meta: { title: 'CSV 일괄 등록', roles: ['admin', 'gov_admin'] } },
+  { path: '/admin/regions', name: 'admin-regions', component: () => import('@/views/admin/RegionsView.vue'), meta: { title: '운영 지역 관리', roles: ['admin'], permissions: ['region:manage'] } },
   { path: '/admin/accounts', name: 'admin-accounts', component: () => import('@/views/admin/AccountsView.vue'), meta: { title: '계정·권한 관리', roles: ['admin'], permissions: ['account:manage'] } },
 
   { path: '/my/account', name: 'my-account', component: () => import('@/views/AccountView.vue'), meta: { title: '내 계정', requiresAuth: true } },

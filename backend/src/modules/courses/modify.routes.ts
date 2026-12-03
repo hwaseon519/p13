@@ -42,14 +42,14 @@ modifyRouter.get(
   '/courses/:courseCode/spots/:spotId/alternatives',
   validate({
     params: spotParams,
-    query: z.object({ q: z.string().max(100).optional(), includeNearby: z.enum(['true', 'false']).optional(), category: z.string().max(20).optional() }),
+    query: z.object({ q: z.string().max(100).optional(), includeNearby: z.enum(['true', 'false']).optional(), category: z.string().max(20).optional(), indoorOnly: z.enum(['true', 'false']).optional() }),
   }),
   ah(async (req, res) => {
     const c = await ownedCourse(req, req.params.courseCode);
     await assertModifiable(c as any, req.params.spotId);
     const ctx = await loadCourseContext(c.course_id);
-    const q = req.validQuery as { q?: string; includeNearby?: string; category?: string };
-    res.json(await listAlternatives(ctx, req.params.spotId, { q: q.q, includeNearby: q.includeNearby === 'true', category: q.category }));
+    const q = req.validQuery as { q?: string; includeNearby?: string; category?: string; indoorOnly?: string };
+    res.json(await listAlternatives(ctx, req.params.spotId, { q: q.q, includeNearby: q.includeNearby === 'true', category: q.category, indoorOnly: q.indoorOnly === 'true' }));
   }),
 );
 
@@ -91,7 +91,7 @@ modifyRouter.post(
       changeReason: reason,
       cancelReservations: req.body.cancelReservation,
     });
-    res.json(await detailOf((await loadCourseRow(created.courseId))!));
+    res.json(await detailOf((await loadCourseRow(created.courseId))!, { memberId: req.member?.id ?? null }));
   }),
 );
 
@@ -106,6 +106,6 @@ modifyRouter.post(
     const b = req.body as RegenerateBody & { cancelReservation: boolean };
     await assertRegionAvailable(b.regionCode, b.includeNearby, req.member?.id ?? null);
     const created = await regenerateCourse(c as any, b, { cancelReservation: b.cancelReservation });
-    res.json(await detailOf((await loadCourseRow(created.courseId))!));
+    res.json(await detailOf((await loadCourseRow(created.courseId))!, { memberId: req.member?.id ?? null }));
   }),
 );

@@ -58,8 +58,9 @@ const stats = computed(() => [
       <div class="container home-hero-in">
         <div>
           <p class="eyebrow">AI 맞춤 하루코스</p>
-          <h1 id="hero-h">조건만 알려 주세요.<br />하루가 알아서 짜여요.</h1>
-          <p class="lead">지역·예산·취향을 넣으면 갈 곳과 순서, 이동시간과 비용까지 맞춘 하루 코스를 만들어 드려요. 비회원도 바로 써 볼 수 있어요.</p>
+          <!-- 2차 R2-1 (FR-211~213): 슬로건과 보조 문구 -->
+          <h1 id="hero-h" class="slogan" data-testid="slogan">끝내주는 하루를 선사해줄게.</h1>
+          <p class="lead" data-testid="slogan-lead">당신의 취향과 지갑 사정까지 고려해, 예산 안에서 최고의 하루를 설계해 드립니다.</p>
           <div class="row">
             <AppButton to="/courses/new" size="lg">코스 만들기</AppButton>
             <AppButton v-if="!auth.isLoggedIn" to="/my/courses" size="lg" variant="tertiary">내 코스 보기</AppButton>
@@ -105,7 +106,7 @@ const stats = computed(() => [
 </template>
 <style>
 .home-hero { background: linear-gradient(135deg, var(--primary-50), var(--surface) 55%, var(--accent-50)); border-bottom: 1px solid var(--border); padding: var(--s16) 0 var(--s12); }
-.home-hero h1 { font-size: 44px; margin-top: var(--s2); }
+.home-hero h1 { font-size: var(--fs-slogan); font-weight: 800; color: var(--action-text); margin-top: var(--s2); word-break: keep-all; }
 .home-hero .lead { font-size: 17px; color: var(--text-2); max-width: 560px; margin-bottom: var(--s6); }
-@media (max-width: 640px) { .home-hero { padding: var(--s8) 0; } .home-hero h1 { font-size: 30px; } }
+@media (max-width: 640px) { .home-hero { padding: var(--s8) 0; } }
 </style>

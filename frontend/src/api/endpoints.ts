@@ -1,4 +1,4 @@
-import { api } from './client';
+import { api, API_BASE } from './client';
 import type * as T from './types';
 
 export const authApi = {
@@ -10,12 +10,17 @@ export const authApi = {
 
 export const regionApi = {
   list: () => api<T.Region[]>('/regions'),
+  provinces: () => api<T.Province[]>('/regions/provinces'),
   availability: (code: string, includeNearby = false, signal?: AbortSignal) =>
     api<T.RegionAvailability>(`/regions/${encodeURIComponent(code)}/availability`, { query: { includeNearby }, signal }),
 };
 
 export const courseApi = {
-  list: (status?: T.CourseStatus) => api<T.CourseSummary[]>('/courses', { query: { status } }),
+  list: (status?: T.CourseStatus, saved?: boolean) => api<T.CourseSummary[]>('/courses', { query: { status, saved: saved ? 'true' : undefined } }),
+  /** 2차 R2-7 (FR-271~275) */
+  save: (code: string) => api<{ courseCode: string; saved: boolean; savedAt: string | null }>(`/courses/${enc(code)}/save`, { method: 'PUT' }),
+  unsave: (code: string) => api<{ courseCode: string; saved: boolean }>(`/courses/${enc(code)}/save`, { method: 'DELETE' }),
+  remove: (code: string) => api(`/courses/${enc(code)}/delete`, { method: 'POST' }),
   create: (b: T.CourseRequest) => api<T.CourseSummary>('/courses', { method: 'POST', body: b }),
   get: (code: string, signal?: AbortSignal) => api<T.Course>(`/courses/${encodeURIComponent(code)}`, { signal }),
   retry: (code: string) => api(`/courses/${encodeURIComponent(code)}/retry`, { method: 'POST' }),
@@ -45,7 +50,7 @@ export const adminApi = {
 const enc = encodeURIComponent;
 
 export const modifyApi = {
-  alternatives: (code: string, spotId: number, q: { q?: string; includeNearby?: boolean; category?: string }) =>
+  alternatives: (code: string, spotId: number, q: { q?: string; includeNearby?: boolean; category?: string; indoorOnly?: boolean }) =>
     api<T.AlternativesResult>(`/courses/${enc(code)}/spots/${spotId}/alternatives`, { query: q }),
   preview: (code: string, spotId: number, b: T.ChangeBody) => api<T.Comparison>(`/courses/${enc(code)}/spots/${spotId}/change-preview`, { method: 'POST', body: b }),
   change: (code: string, spotId: number, b: T.ChangeBody) => api<T.Course>(`/courses/${enc(code)}/spots/${spotId}/change`, { method: 'POST', body: b }),
@@ -95,4 +100,33 @@ export const accountApi = {
   setConsents: (items: { type: T.ConsentType; agreed: boolean }[]) => api<unknown>('/me/consents', { method: 'PUT', body: items }),
   withdraw: (b: { password: string; confirmCancelReservationIds?: number[] }) => api('/me', { method: 'DELETE', body: b }),
   taste: (answers: T.TasteAnswer[]) => api('/me/taste-diagnosis', { method: 'POST', body: { answers } }),
+};
+
+/** 2차 R2-12 (FR-321~329) */
+export const adminPlaceApi = {
+  search: (q: { q?: string; region?: string; category?: string; active?: boolean; page?: number }) =>
+    api<T.AdminPlacePage>('/admin/places', { query: { ...q, page: q.page ?? 1 } }),
+  get: (id: number) => api<T.AdminPlace>(`/admin/places/${id}`),
+  create: (b: T.AdminPlaceInput) => api<T.AdminPlace & { merged: boolean }>('/admin/places', { method: 'POST', body: b }),
+  update: (id: number, b: Partial<T.AdminPlaceInput> & { changeReason: string }) => api<T.AdminPlace>(`/admin/places/${id}`, { method: 'PATCH', body: b }),
+  setActive: (id: number, active: boolean, changeReason: string) => api<T.AdminPlace>(`/admin/places/${id}/active`, { method: 'PUT', body: { active, changeReason } }),
+  setClosures: (id: number, b: { weeklyDays?: number[]; tempDates?: string[]; changeReason: string }) => api<T.AdminPlace>(`/admin/places/${id}/closures`, { method: 'PUT', body: b }),
+  templateUrl: () => `${API_BASE}/admin/places/import/template`,
+  preview: (csv: string) => api<T.ImportJob>('/admin/places/import', { method: 'POST', rawBody: csv, contentType: 'text/csv' }),
+  commit: (jobId: number) => api<T.ImportJob>(`/admin/places/import/${jobId}/commit`, { method: 'POST' }),
+};
+
+/** 2차 R2-13 (FR-331~335) */
+export const adminRegionApi = {
+  list: () => api<T.AdminRegion[]>('/admin/regions'),
+  create: (b: { regionCode: string; name: string; shortName: string; parentCode: string; centerLat: number; centerLng: number }) =>
+    api<T.AdminRegion>('/admin/regions', { method: 'POST', body: b }),
+  setOpen: (code: string, open: boolean, confirmBelowThreshold = false) =>
+    api<T.AdminRegion>(`/admin/regions/${enc(code)}/open`, { method: 'PUT', body: { open, confirmBelowThreshold } }),
+  setAdjacent: (code: string, adjacentCodes: string[]) => api<T.AdminRegion>(`/admin/regions/${enc(code)}/adjacent`, { method: 'PUT', body: { adjacentCodes } }),
+};
+
+/** 2차 R2-11 (FR-311~317) */
+export const adminDashboardApi = {
+  get: (from?: string, to?: string) => api<T.AdminDashboard>('/admin/dashboard', { query: { from, to } }),
 };

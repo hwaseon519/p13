@@ -3,7 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ApiError, GateError } from '@/api/client';
 import { regionApi, courseApi, modifyApi } from '@/api/endpoints';
-import type { AffectedReservation, GateInfo, Region, RegionAvailability } from '@/api/types';
+import type { AffectedReservation, GateInfo, Province, Region, RegionAvailability } from '@/api/types';
 import { needsDiagnosis } from '@/lib/taste';
 import { clearDraft } from '@/composables/useDraft';
 import { useDraft } from '@/composables/useDraft';
@@ -12,7 +12,7 @@ import { useUiStore } from '@/stores/ui';
 import { ACTIVITIES, COMPANIONS, FOODS, MOODS, TRANSPORTS, defaultForm, localDate, toRequest, totalBudget, validateForm, type CourseForm } from '@/lib/course-form';
 import AppButton from '@/components/AppButton.vue';
 import AppInput from '@/components/AppInput.vue';
-import AppSelect from '@/components/AppSelect.vue';
+import RegionPicker from '@/components/RegionPicker.vue';
 import GateBlock from '@/components/GateBlock.vue';
 import ProgressRail from '@/components/ProgressRail.vue';
 import SegmentedControl from '@/components/SegmentedControl.vue';
@@ -36,6 +36,8 @@ function applyDiagnosis(v: { foods: string[]; activities: string[] }) {
 
 const { form, restored } = useDraft<CourseForm>('course-new', defaultForm);
 const regions = ref<Region[]>([]);
+const provinces = ref<Province[]>([]);
+const provinceNotReady = ref(false);
 const regionsError = ref('');
 const avail = ref<RegionAvailability | null>(null);
 const checking = ref(false);
@@ -50,7 +52,7 @@ onMounted(async () => {
   else if (restored) ui.toast('입력하던 조건을 불러왔어요', 'info');
   if (auth.me && !form.value.consented && auth.me.consents.some((c) => c === 'preference' || c === 'companion')) form.value.consented = true;
   try {
-    regions.value = await regionApi.list();
+    [regions.value, provinces.value] = await Promise.all([regionApi.list(), regionApi.provinces()]);
   } catch (e) {
     regionsError.value = e instanceof ApiError ? e.message : '지역 목록을 불러오지 못했습니다';
   }
@@ -97,12 +99,13 @@ function chooseOther() {
   form.value.regionCode = '';
   form.value.includeNearby = false;
   document.getElementById('sec-region')?.scrollIntoView({ block: 'center' });
-  (document.querySelector('#sec-region select') as HTMLElement | null)?.focus();
+  (document.querySelector('#sec-region [data-testid="district"]') as HTMLElement | null)?.focus();
 }
 
 const blocked = computed(() => !!gate.value && gate.value.gate === 'G0');
 const regionName = computed(() => regions.value.find((r) => r.regionCode === form.value.regionCode)?.name ?? '');
 const disabledReason = computed(() => {
+  if (provinceNotReady.value) return '고른 시·도는 아직 준비 중이에요. 다른 시·도를 고르면 해제돼요';
   if (checking.value) return '지역의 장소 수를 확인하고 있어요';
   if (blocked.value) return '선택한 지역의 장소가 부족해 코스를 만들 수 없어요. 인근 지역을 포함하거나 다른 지역을 고르면 해제돼요';
   if (!form.value.consented) return '취향·동행자 정보 사용에 동의하면 만들 수 있어요';
@@ -183,7 +186,7 @@ const budgetTotal = computed(() => totalBudget(form.value));
       <section id="sec-region" class="panel stack" aria-labelledby="h-region">
         <h2 id="h-region">1. 어디로 가세요?</h2>
         <p v-if="regionsError" class="err" role="alert" style="color: var(--danger-600)">⚠ {{ regionsError }}</p>
-        <AppSelect v-model="form.regionCode" label="지역" required placeholder="지역을 선택하세요" :options="regions.map((r) => ({ value: r.regionCode, label: r.name }))" :error="errors.regionCode" help="지역을 고르면 코스를 만들 만큼 장소가 있는지 바로 확인해요" />
+        <RegionPicker v-model="form.regionCode" :provinces="provinces" :regions="regions" :error="errors.regionCode" @blocked="provinceNotReady = $event" />
         <p v-if="checking" role="status" class="small muted">◔ {{ regionName }}의 장소를 확인하고 있어요…</p>
         <p v-else-if="avail?.passed" role="status" class="small" style="color: var(--success-600)">✓ {{ regionName }}에는 장소가 {{ avail.activePlaceCount }}곳 있어요<template v-if="form.includeNearby"> (인근 지역 포함)</template>.</p>
         <GateBlock v-if="gate" :info="gate">

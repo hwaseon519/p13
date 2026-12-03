@@ -6,6 +6,7 @@ import { config } from '../config/env.js';
 import { purgeOldAttempts } from '../modules/auth/lockout.js';
 import { startDisruptionJobs } from './disruption-jobs.js';
 import { startEventExpiryJob } from './event-expiry.js';
+import { expireImportJobs } from '../modules/places/import.service.js';
 
 /** R10: 인스턴스가 둘 이상이어도 한 곳에서만 돌도록 DB 잠금을 건다. */
 export async function withJobLock<T>(name: string, fn: () => Promise<T>): Promise<T | undefined> {
@@ -67,7 +68,9 @@ export async function startJobs(log = console.log): Promise<void> {
   cron.schedule('30 3 * * *', () => void withJobLock('guest-purge', purgeGuestData).then((n) => n && log(`[jobs] 비회원 데이터 ${n}건 삭제`)).catch(console.error), { timezone: 'Asia/Seoul' });
   cron.schedule('*/5 * * * *', () => void cleanupStuckGenerating().catch(console.error), { timezone: 'Asia/Seoul' });
   cron.schedule('10 4 * * *', () => void purgeOldAttempts().catch(console.error), { timezone: 'Asia/Seoul' });
+  // 2차 R2-12 (FR-329): 보존 시간이 지난 일괄 등록 미리보기를 만료시키고 행 내용을 비운다
+  cron.schedule('20 * * * *', () => void withJobLock('import-expire', expireImportJobs).then((n) => n && log(`[jobs] 일괄 등록 미리보기 ${n}건 만료`)).catch(console.error), { timezone: 'Asia/Seoul' });
   await startDisruptionJobs(log);
   startEventExpiryJob(log);
-  log('[jobs] 스케줄러 시작: 자동 완료, 비회원 삭제, 생성 정리, 변동 감시, 행사 종료');
+  log('[jobs] 스케줄러 시작: 자동 완료, 비회원 삭제, 생성 정리, 변동 감시, 행사 종료, 일괄 등록 만료');
 }

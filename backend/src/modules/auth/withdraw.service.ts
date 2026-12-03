@@ -50,7 +50,7 @@ export async function withdrawMember(memberId: number, password: string, confirm
     }
 
     // ④ 개인 프로필·동의·알림·구독·세션·담당 매장 연결
-    for (const t of ['user_pref_weight', 'consent', 'notification', 'push_subscription', 'refresh_token', 'place_manager']) {
+    for (const t of ['user_pref_weight', 'consent', 'notification', 'push_subscription', 'refresh_token', 'place_manager', 'member_course_state']) {
       await exec(c, `DELETE FROM ${t} WHERE member_id = ?`, [memberId]);
     }
 

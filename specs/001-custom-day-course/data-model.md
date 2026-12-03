@@ -119,3 +119,6 @@ confirmed → cancelled | completed
 | 매장 수정 | `place_manager` 또는 기관 일치 | FR-005 |
 
 DB CHECK와 애플리케이션 검증을 모두 둔다. 화면 검증은 사용성을 위한 것이며 서버가 최종 판정한다.
+
+
+> 2차 변경(지역 계층, 사진, 방문 시각, 강수 형태, 저장·삭제, 운영자 감사·일괄 등록 등)은 `specs/002-day-course-improvements/data-model.md`와 마이그레이션 030~038을 본다.

@@ -4,9 +4,12 @@ import { fitVisit } from './timeline.js';
 import { haversineKm } from '../../lib/geo.js';
 import { NotFoundError } from '../../lib/errors.js';
 import type { CourseContext } from './context.js';
+import { EstimateRouting } from '../../adapters/routing/estimate.js';
+
+const estimate = new EstimateRouting();
 
 export interface AlternativesResult {
-  items: (ReturnType<typeof placeSummary> & { estimatedCost: number; costDiff: number; overBudget: boolean })[];
+  items: (ReturnType<typeof placeSummary> & { estimatedCost: number; costDiff: number; overBudget: boolean; travelDiffMinutes: number })[];
   suggestions: ('expand_region' | 'change_category')[];
 }
 
@@ -17,7 +20,7 @@ export interface AlternativesResult {
 export async function listAlternatives(
   ctx: CourseContext,
   spotId: number,
-  opts: { q?: string; includeNearby?: boolean; category?: string } = {},
+  opts: { q?: string; includeNearby?: boolean; category?: string; indoorOnly?: boolean } = {},
 ): Promise<AlternativesResult> {
   const index = ctx.spots.findIndex((s) => s.spot_id === spotId);
   if (index < 0) throw new NotFoundError('구간을 찾을 수 없습니다');
@@ -37,6 +40,8 @@ export async function listAlternatives(
   const filtered = cands.filter((c) => {
     if (used.has(c.placeId) || closed.has(c.placeId)) return false;
     if (opts.category && c.category !== opts.category) return false;
+    // 2차 R2-8 (FR-283): 비·눈 시간대 실내 대체 장소 보기
+    if (opts.indoorOnly && c.indoorOutdoor === 'outdoor') return false;
     if (fitVisit(c, t.arriveMin, c.stayMinutes, 120) == null) return false;
     if (q) {
       const hay = `${c.name} ${c.address} ${c.category} ${CATEGORIES[c.category]?.label ?? ''} ${c.description ?? ''}`.toLowerCase();
@@ -50,9 +55,29 @@ export async function listAlternatives(
   const dist = (c: PlaceInfo) => (base ? haversineKm({ lat: base.lat, lng: base.lng }, { lat: c.lat, lng: c.lng }) : 0);
   filtered.sort((a, b) => rank(a) - rank(b) || (b.rating ?? 0) - (a.rating ?? 0) || dist(a) - dist(b) || a.placeId - b.placeId);
 
-  const items = filtered.slice(0, 30).map((c) => {
+  // 2차 R2-4 (FR-242): 앞뒤 장소와의 이동시간 합이 지금보다 얼마나 늘거나 주는지 (목록용 추정치, 같은 추정식으로 비교)
+  const neighbor = (from: number, step: number): PlaceInfo | null => {
+    for (let k = from; k >= 0 && k < ctx.spots.length; k += step) if (ctx.spots[k].place_id) return ctx.places.get(ctx.spots[k].place_id!) ?? null;
+    return null;
+  };
+  const prev = neighbor(index - 1, -1);
+  const next = neighbor(index + 1, 1);
+  const mode = ctx.req.transport;
+  const travelVia = async (p: { lat: number; lng: number; parking?: boolean | null } | null) => {
+    if (!p) return 0;
+    let m = 0;
+    if (prev) m += (await estimate.route(prev, { lat: p.lat, lng: p.lng, parking: p.parking ?? undefined }, mode)).minutes;
+    if (next) m += (await estimate.route({ lat: p.lat, lng: p.lng }, { lat: next.lat, lng: next.lng, parking: next.parking ?? undefined }, mode)).minutes;
+    return m;
+  };
+  const currentTravel = await travelVia(here);
+
+  const top = filtered.slice(0, 30);
+  const travel = await Promise.all(top.map((c) => travelVia(c)));
+  const items = top.map((c, i) => {
     const est = Math.round(c.avgPrice * Math.max(1, ctx.partySize));
     return {
+      travelDiffMinutes: here ? travel[i] - currentTravel : 0,
       ...placeSummary(c, cutoff, { distanceKm: base ? Math.round(dist(c) * 10) / 10 : null }),
       estimatedCost: est,
       costDiff: est - oldCost,

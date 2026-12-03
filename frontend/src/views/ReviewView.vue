@@ -106,6 +106,19 @@ const heldInfo = computed(() => humanizeGate(result.value?.block ?? { gate: 'G3'
         <div v-else-if="result" class="panel stack" style="margin-top: var(--s4)" role="status" data-testid="done">
           <h2 style="margin: 0"><StatusBadge :kind="result.status === 'normal' ? 'success' : 'neutral'" :label="result.status === 'normal' ? '평가 완료' : '반영되지 않음'" /></h2>
           <p style="margin: 0">{{ result.status === 'normal' ? '평가를 남겨 주셔서 고마워요. 다음 추천에 반영돼요.' : '검수 결과 이 평가는 반영되지 않았어요.' }}</p>
+          <!-- 2차 R2-9 (FR-291~293): 이번 평가로 바뀐 취향 -->
+          <section v-if="result.status === 'normal' && result.tasteChanges?.length" class="stack" aria-labelledby="h-taste" data-testid="taste-changes">
+            <h3 id="h-taste" style="margin: 0">이번 평가로 바뀐 취향</h3>
+            <ul style="margin: 0; padding-left: var(--s5)">
+              <li v-for="t in result.tasteChanges" :key="`${t.prefCategory}-${t.prefCode}`">
+                <strong :style="{ color: t.direction === 'up' ? 'var(--success-600)' : 'var(--warning-600)' }">{{ t.direction === 'up' ? '▲' : '▼' }} {{ t.label }}</strong> — {{ t.message }}
+              </li>
+            </ul>
+            <p class="small muted" style="margin: 0">다음 코스부터 반영되며, 추천 이유에 함께 표시돼요.</p>
+          </section>
+          <p v-else-if="result.status === 'normal' && result.learningConsent === false" class="small muted" style="margin: 0" data-testid="taste-off">
+            취향 학습에 동의하지 않아 추천 취향은 바뀌지 않았어요. <RouterLink to="/my/account">내 계정에서 동의 바꾸기</RouterLink>
+          </p>
           <div class="row"><AppButton to="/courses/new">새 코스 만들기</AppButton><AppButton variant="tertiary" to="/my/courses">내 코스</AppButton></div>
         </div>
 

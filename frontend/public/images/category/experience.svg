@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" role="img" aria-label="체험 기본 그림">
+  <!-- 2차 R2-6 (FR-262): 사진이 없을 때 쓰는 업종별 기본 그림. 색은 SD_04 토큰 값 (#F2EEFF / #5B3FD9). -->
+  <rect width="320" height="200" fill="#F2EEFF"/>
+  <g fill="none" stroke="#5B3FD9" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" transform="translate(120 60)"><path d="M40 0l10 26 28 2-22 18 8 28-24-16-24 16 8-28L2 28l28-2z"/></g>
+  <text x="160" y="176" text-anchor="middle" font-family="Pretendard, 'Apple SD Gothic Neo', sans-serif" font-size="18" font-weight="700" fill="#5B3FD9">체험</text>
+</svg>

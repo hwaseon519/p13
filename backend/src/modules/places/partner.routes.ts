@@ -66,7 +66,8 @@ partnerRouter.get(
     await assertCanManagePlace(req.member, req.params.placeId);
     const rows = await query(
       pool,
-      `SELECT l.*, p.name AS place_name FROM place_change_log l JOIN place p ON p.place_id = l.place_id
+      `SELECT l.*, p.name AS place_name, m.role AS changed_by_role FROM place_change_log l JOIN place p ON p.place_id = l.place_id
+         LEFT JOIN member m ON m.member_id = l.changed_by
         WHERE l.place_id = ? ORDER BY l.log_id DESC LIMIT 200`,
       [req.params.placeId],
     );
@@ -81,6 +82,8 @@ partnerRouter.get(
         changedAt: r.changed_at,
         reviewStatus: r.review_status,
         reviewNote: r.review_note,
+        // 2차 R2-12 (FR-326): 운영자가 바꾼 기록은 화면에 "운영자 수정"으로 표시한다.
+        changedByRole: r.changed_by_role ?? null,
       })),
     );
   }),

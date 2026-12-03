@@ -3,6 +3,7 @@ import { getAdapter } from '../../adapters/index.js';
 import { dayOfWeek } from '../../lib/time.js';
 import { loadCourseContext, nowKst, type CourseContext } from '../courses/context.js';
 import { findExisting, type DisruptionType } from './disruptions.repo.js';
+import { precipWord } from '../../adapters/recommendation/rule.js';
 
 export type DetectScope = 'daily' | 'live';
 
@@ -56,7 +57,7 @@ export async function detectDisruptions(scope: DetectScope, now: Date = new Date
     [t.date],
   );
   const weather = getAdapter('weather');
-  const forecastCache = new Map<string, boolean>();
+  const forecastCache = new Map<string, string | null>(); // 강수 형태(비·눈·비 또는 눈), 없으면 null
   const issues: DetectedIssue[] = [];
 
   for (const { course_id } of courses) {
@@ -77,15 +78,17 @@ export async function detectDisruptions(scope: DetectScope, now: Date = new Date
     if (!forecastCache.has(key)) {
       try {
         const f = await weather.forecast(ctx.req.region_code, ctx.visitDate);
-        forecastCache.set(key, f.available && f.rain);
+        // 2차 R2-8 (FR-286): 눈·비와 눈도 날씨 악화로 본다.
+        forecastCache.set(key, f.available && f.rain ? precipWord(f.precipType) : null);
       } catch {
-        forecastCache.set(key, false); // 조회 실패는 이번 점검에서 건너뛴다
+        forecastCache.set(key, null); // 조회 실패는 이번 점검에서 건너뛴다
       }
     }
-    if (forecastCache.get(key)) {
+    const word = forecastCache.get(key);
+    if (word) {
       ctx.spots.forEach((s, i) => {
         const p = s.place_id ? ctx.places.get(s.place_id) : null;
-        if (p && p.indoorOutdoor === 'outdoor' && upcoming(i)) add(i, 'weather', `${p.name}은(는) 실외인데 방문일에 비 예보가 있습니다`);
+        if (p && p.indoorOutdoor === 'outdoor' && upcoming(i)) add(i, 'weather', `${p.name}은(는) 실외인데 방문일에 ${word} 예보가 있습니다`);
       });
     }
 

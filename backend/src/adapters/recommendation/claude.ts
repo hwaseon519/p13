@@ -63,6 +63,8 @@ export class ClaudeEngine implements RecommendationEngine {
       mood: input.mood ? MOOD_LABELS[input.mood] : null,
       indoorOutdoorPreference: input.indoorOutdoorPref,
       rainExpected: input.rain,
+      // 2차 R2-8 (FR-282): 눈·비와 눈도 비와 같이 실내 우선. 강수 형태를 함께 알린다.
+      precipitationType: input.precipType ?? (input.rain ? 'rain' : 'none'),
       rainFrom: input.rainFromMinute == null ? null : toHHMM(input.rainFromMinute),
       avoidRecentPlaceIds: [...input.recentPlaceIds],
     };

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
-import { useRouter } from 'vue-router';
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { ApiError } from '@/api/client';
 import { courseApi, modifyApi } from '@/api/endpoints';
 import type { AffectedReservation, Alternative, AlternativesResult, Comparison, Course } from '@/api/types';
@@ -19,10 +19,12 @@ import CompareTable from '@/components/CompareTable.vue';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import ProgressRail from '@/components/ProgressRail.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
+import PlacePhoto from '@/components/PlacePhoto.vue';
 
 /** S3 코스 수정(FR-030~036): 장소 선택 → 대안 검색 → 전후 비교 → 확인(예산 초과·예약 취소) → 변경. */
 const props = defineProps<{ courseCode: string }>();
 const router = useRouter();
+const route = useRoute();
 const ui = useUiStore();
 
 const course = ref<Course | null>(null);
@@ -34,6 +36,8 @@ const selectedId = ref<number | null>(null);
 const q = ref('');
 const category = ref('');
 const nearby = ref(false);
+/** 2차 R2-8 (FR-283): 실내 대체 장소만 */
+const indoorOnly = ref(false);
 const alts = ref<AlternativesResult | null>(null);
 const altLoading = ref(false);
 const altError = ref('');
@@ -97,7 +101,7 @@ async function search() {
   pickedId.value = null;
   cmp.value = null;
   try {
-    const r = await modifyApi.alternatives(props.courseCode, sp.spotId, { q: q.value.trim() || undefined, includeNearby: nearby.value || undefined, category: category.value || undefined });
+    const r = await modifyApi.alternatives(props.courseCode, sp.spotId, { q: q.value.trim() || undefined, includeNearby: nearby.value || undefined, category: category.value || undefined, indoorOnly: indoorOnly.value || undefined });
     if (my !== altSeq) return;
     alts.value = r;
     searched.value = true;
@@ -112,18 +116,35 @@ async function search() {
     if (my === altSeq) altLoading.value = false;
   }
 }
-function selectSpot(id: number) {
+function selectSpot(id: number, indoor = false) {
   if (passed.value.has(id)) return;
   selectedId.value = id;
   q.value = '';
   category.value = '';
   nearby.value = false;
+  indoorOnly.value = indoor;
+  skipWatch = true; // 아래 필터 감시가 같은 검색을 한 번 더 보내지 않도록
   alts.value = null;
   searched.value = false;
   changeError.value = '';
   void search();
+  void nextTick(() => (skipWatch = false));
 }
-watch([category, nearby], () => { if (selectedId.value != null) void search(); });
+let skipWatch = false;
+watch([category, nearby, indoorOnly], () => {
+  if (skipWatch) return void (skipWatch = false);
+  if (selectedId.value != null) void search();
+});
+
+// 2차 R2-4 (FR-241): 결과 화면 카드의 "이 장소 바꾸기"(?spot=)·"실내 대체 장소 보기"(&indoor=1)로 들어오면 그 장소를 바로 고른다.
+let preselected = false;
+watch(course, (c) => {
+  if (!c || preselected) return;
+  preselected = true;
+  const id = Number(route.query.spot);
+  if (Number.isInteger(id) && c.spots.some((s) => s.spotId === id) && !passed.value.has(id)) selectSpot(id, route.query.indoor === '1');
+});
+const travelDelta = (m?: number) => (m == null || m === 0 ? { kind: 'same', text: '이동 변화 없음' } : m > 0 ? { kind: 'up', text: `이동 +${m}분` } : { kind: 'down', text: `이동 ${m}분` });
 
 async function compare(a: Alternative) {
   const sp = selectedSpot.value;
@@ -288,6 +309,10 @@ async function regenerate() {
                   <input v-model="nearby" type="checkbox" style="width: 20px; height: 20px; accent-color: var(--action)" />
                   <span>인근 지역도 포함</span>
                 </label>
+                <label class="consent" style="display: flex; gap: var(--s3); align-items: center">
+                  <input v-model="indoorOnly" type="checkbox" data-testid="indoor-only" style="width: 20px; height: 20px; accent-color: var(--action)" />
+                  <span>실내 장소만 (비·눈 대비)</span>
+                </label>
                 <div class="row"><AppButton type="submit" size="sm" :loading="altLoading">검색</AppButton></div>
               </form>
 
@@ -306,6 +331,7 @@ async function regenerate() {
 
               <ul v-if="alts?.items.length" class="stack" style="list-style: none; padding: 0; margin: 0" aria-label="대안 목록">
                 <li v-for="a in alts.items" :key="a.placeId" class="panel altitem" :class="{ picked: pickedId === a.placeId }">
+                  <PlacePhoto :name="a.name" :category="a.category" :photo="a.photo" size="sm" class="altphoto" />
                   <div class="altmain">
                     <strong>{{ a.name }}</strong>
                     <span class="small muted">{{ a.categoryLabel ?? a.category }}<template v-if="a.address"> · {{ a.address }}</template></span>
@@ -316,6 +342,7 @@ async function regenerate() {
                       <span class="small num">예상 {{ won(a.estimatedCost) }}</span>
                       <span class="delta" :class="delta(a.costDiff, 'won').kind">{{ delta(a.costDiff, 'won').symbol }} {{ delta(a.costDiff, 'won').text }}</span>
                       <span v-if="a.distanceKm != null" class="small muted">{{ a.distanceKm }}km</span>
+                      <span v-if="a.travelDiffMinutes != null" class="small" data-testid="travel-diff">{{ a.travelDiffMinutes > 0 ? '▲' : a.travelDiffMinutes < 0 ? '▼' : '=' }} {{ travelDelta(a.travelDiffMinutes).text }}</span>
                       <StatusBadge v-if="a.overBudget" kind="danger" label="예산 초과" />
                       <StatusBadge v-if="a.staleWarning" kind="warning" label="정보 갱신 오래됨" />
                     </span>
@@ -364,12 +391,15 @@ async function regenerate() {
 .spotlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s2); }
 .spotpick { display: grid; grid-template-columns: 36px 1fr; gap: var(--s3); width: 100%; text-align: left; font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: var(--s3) var(--s4); cursor: pointer; }
 .spotpick:hover { box-shadow: var(--e2); }
+.spotpick[aria-pressed="true"] .muted { color: var(--text-2); }
 .spotpick[aria-pressed="true"] { border: 2px solid var(--action); background: var(--action-soft); padding: calc(var(--s3) - 1px) calc(var(--s4) - 1px); }
 .spotpick[aria-disabled="true"] { background: var(--surface-2); color: var(--text-3); cursor: not-allowed; box-shadow: none; }
 .spotpick .ord { width: 32px; height: 32px; border-radius: 50%; background: var(--action); color: var(--on-solid); font-weight: 800; display: flex; align-items: center; justify-content: center; }
 .spotpick[aria-disabled="true"] .ord { background: var(--gray-400); }
 .spotinfo { display: flex; flex-direction: column; gap: var(--s1); min-width: 0; }
 .altitem { display: flex; justify-content: space-between; gap: var(--s4); align-items: center; padding: var(--s4); flex-wrap: wrap; }
+.altitem .altphoto { width: 120px; flex: none; }
+@media (max-width: 640px) { .altitem .altphoto { width: 100%; } }
 .altitem.picked { border: 2px solid var(--action); padding: calc(var(--s4) - 1px); }
 .altmain { display: flex; flex-direction: column; gap: var(--s1); min-width: 0; flex: 1; }
 @media (max-width: 860px) { .mod-grid { grid-template-columns: 1fr; } }

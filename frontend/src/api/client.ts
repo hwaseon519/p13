@@ -51,6 +51,9 @@ export interface RequestOptions {
   signal?: AbortSignal;
   /** 401을 받아도 refresh하지 않는다(로그인·refresh 자체). */
   noRefresh?: boolean;
+  /** 2차: JSON이 아닌 본문(예: CSV 일괄 등록)을 그대로 보낸다 */
+  rawBody?: string;
+  contentType?: string;
 }
 
 let refreshing: Promise<boolean> | null = null;
@@ -94,8 +97,8 @@ export async function api<T = void>(path: string, opt: RequestOptions = {}): Pro
     fetch(buildUrl(path, opt.query), {
       method: opt.method ?? 'GET',
       credentials: 'include',
-      headers: opt.body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
-      body: opt.body !== undefined ? JSON.stringify(opt.body) : undefined,
+      headers: opt.rawBody !== undefined ? { 'Content-Type': opt.contentType ?? 'text/plain' } : opt.body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
+      body: opt.rawBody !== undefined ? opt.rawBody : opt.body !== undefined ? JSON.stringify(opt.body) : undefined,
       signal: opt.signal,
     });
   let res: Response;

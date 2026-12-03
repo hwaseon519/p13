@@ -238,7 +238,8 @@ async function complete() {
                     <StatusBadge v-else-if="s.reservationStatus === 'waiting'" kind="warning" label="대기 중" symbol="◔" />
                   </span>
                 </div>
-                <span class="small muted">체류 {{ minutes(s.stayMinutes) }} · {{ won(s.estimatedCost) }}</span>
+                <span v-if="s.startTime" class="small num" data-testid="live-spot-time" style="color: var(--action-text); font-weight: 700">{{ s.startTime }} ~ {{ s.endTime }}<template v-if="course?.timesEstimated"> (예상)</template></span>
+                <span class="small muted">체류 {{ minutes(s.stayMinutes) }} · {{ won(s.estimatedCost) }}<template v-if="s.remainingBudget != null"> · 남은 예산 {{ won(s.remainingBudget) }}</template></span>
               </li>
             </ol>
             <div class="row"><AppButton size="sm" variant="tertiary" :to="`/courses/${courseCode}/modify`">장소 직접 수정</AppButton><AppButton size="sm" variant="tertiary" :to="`/courses/${courseCode}/history`">변경 이력</AppButton></div>

@@ -176,20 +176,7 @@ adminRouter.patch(
   }),
 );
 
-adminRouter.get(
-  '/admin/places',
-  requirePermission('account:manage'),
-  ah(async (req, res) => {
-    const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 50) : '';
-    const rows = await query(
-      pool,
-      `SELECT p.place_id, p.name, r.name AS region_name FROM place p JOIN region r ON r.region_code = p.region_code
-        ${q ? 'WHERE p.name LIKE ?' : ''} ORDER BY p.name LIMIT 50`,
-      q ? [`%${q}%`] : [],
-    );
-    res.json(rows.map((r) => ({ placeId: r.place_id, name: r.name, regionName: r.region_name })));
-  }),
-);
+// 2차: GET /admin/places는 places/admin.routes.ts로 옮겼다 (1차 응답 형식·account:manage 권한 유지).
 
 adminRouter.get(
   '/admin/organizations',

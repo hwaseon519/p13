@@ -17,6 +17,9 @@ export interface PlaceInfo extends Candidate {
   eventEnd: string | null;
   updatedAt: string;
   sourceType: string;
+  /** 2차 R2-6 (FR-261~263) */
+  photo: { url: string; source: string; license: string } | null;
+  weeklyClosedDays: number[];
 }
 
 export interface RequestRow {
@@ -43,7 +46,9 @@ export const budgetTotalOf = (r: Pick<RequestRow, 'budget_type' | 'budget_amount
 const PLACE_COLS = `p.place_id, p.name, p.category, p.region_code, p.address, p.latitude, p.longitude, p.avg_price,
   p.open_time, p.close_time, p.break_start, p.break_end, p.avg_stay_minutes, p.indoor_outdoor, p.parking_available,
   p.booking_available, p.phone, p.description, p.mood_tags, p.is_active, p.event_start, p.event_end, p.source_type,
-  COALESCE(p.updated_at, p.created_at) AS updated_at, r.avg_rating, COALESCE(r.review_count, 0) AS review_count`;
+  COALESCE(p.updated_at, p.created_at) AS updated_at, r.avg_rating, COALESCE(r.review_count, 0) AS review_count,
+  p.photo_url, p.photo_source, p.photo_license,
+  (SELECT GROUP_CONCAT(w.day_of_week ORDER BY w.day_of_week) FROM place_weekly_closure w WHERE w.place_id = p.place_id) AS weekly_closed`;
 
 export function toPlaceInfo(row: any): PlaceInfo {
   return {
@@ -74,6 +79,8 @@ export function toPlaceInfo(row: any): PlaceInfo {
     eventEnd: row.event_end ?? null,
     updatedAt: row.updated_at,
     sourceType: row.source_type,
+    photo: row.photo_url ? { url: row.photo_url, source: row.photo_source, license: row.photo_license } : null,
+    weeklyClosedDays: row.weekly_closed ? String(row.weekly_closed).split(',').map(Number) : [],
   };
 }
 
@@ -224,6 +231,16 @@ export function timePlan(spots: PlanSpot[], legs: PlanLeg[], places: Map<number,
   };
 }
 
+/** 2차 R2-5 (FR-251): 계획의 spot별 도착·시작·종료 시각(HH:MM)과 대기 분 */
+export function spotTimesOf(plan: Pick<Plan, 'spots'>) {
+  return plan.spots.map((s) => ({
+    arriveTime: toHHMM(s.arriveMin),
+    startTime: toHHMM(s.startMin),
+    endTime: toHHMM(s.departMin),
+    waitMinutes: s.startMin - s.arriveMin,
+  }));
+}
+
 /** 장소 목록 → 비용 고정 (1인 가격 × 인원, spec Assumptions 비용 기준) */
 export function spotFor(place: PlaceInfo, partySize: number, stay?: number): PlanSpot {
   return {
@@ -261,6 +278,12 @@ export function placeSummary(p: PlaceInfo, cutoffMs: number, extra: { distanceKm
     closeTime: p.closeMin == null ? null : toHHMM(p.closeMin),
     lat: p.lat,
     lng: p.lng,
+    // 2차 R2-6 (FR-262, FR-263): 사진·브레이크·정기 휴무·운영 여부. 값이 없으면 null로 보내고 화면이 "정보 없음"을 표시한다.
+    photo: p.photo,
+    breakStart: p.breakStartMin == null ? null : toHHMM(p.breakStartMin),
+    breakEnd: p.breakEndMin == null ? null : toHHMM(p.breakEndMin),
+    weeklyClosedDays: p.weeklyClosedDays,
+    active: p.isActive,
     // FR-079: 30일 이상 갱신되지 않은 장소. 차단하지 않고 경고만 한다.
     staleWarning: new Date(p.updatedAt.replace(' ', 'T') + '+09:00').getTime() < cutoffMs,
     // FR-078: 지자체 등록 장소도 광고 표시 없이 같은 형식으로 보낸다.

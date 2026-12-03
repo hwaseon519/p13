@@ -4,7 +4,7 @@ import { getAdapter } from '../../adapters/index.js';
 import type { EngineInput } from '../../adapters/recommendation/types.js';
 import { g1Block, toGateError } from '../../gates/g1.js';
 import { ValidationError } from '../../lib/errors.js';
-import { toMin } from '../../lib/time.js';
+import { toHHMM, toMin } from '../../lib/time.js';
 import { hasConsent } from '../auth/consent.js';
 import { insertRequest, type NewRequest } from './generate.service.js';
 import { budgetTotalOf, computeLegs, loadCandidates, loadPlaces, regionScope, spotFor, timePlan, type PlaceInfo, type PlanSpot } from './planner.js';
@@ -56,13 +56,18 @@ export async function regenerateCourse(course: CourseRow, body: RegenerateBody, 
   let weatherApplied = false;
   let rain = false;
   let rainFrom: number | null = null;
+  let precipType: 'none' | 'rain' | 'snow' | 'mixed' | null = null;
+  let precipPart: string | null = null;
   try {
     const f = await getAdapter('weather').forecast(body.regionCode, body.visitDate);
     weatherApplied = f.available;
     rain = f.available && f.rain;
-    rainFrom = f.rainFromMinute;
+    rainFrom = f.available ? f.rainFromMinute : null;
+    precipType = f.available ? f.precipType ?? (f.rain ? 'rain' : 'none') : null;
+    precipPart = f.available ? f.part ?? null : null;
   } catch {
-    await fail('날씨 정보를 가져오지 못했습니다', 'engine');
+    // 2차 R2-8 (FR-285): 날씨 장애는 반영 없이 진행한다
+    weatherApplied = false;
   }
 
   const keptPlaceIds = new Set(keptSpots.map((s) => s.placeId).filter((x): x is number => !!x));
@@ -88,6 +93,7 @@ export async function regenerateCourse(course: CourseRow, body: RegenerateBody, 
     indoorOutdoorPref: body.indoorOutdoorPref,
     rain,
     rainFromMinute: rainFrom,
+    precipType: precipType ?? 'none',
     recentPlaceIds: new Set<number>(),
     seed: (course.course_id * 2654435761 + Date.now()) % 2 ** 31,
     travel: async (a, b) => (await routing.route({ lat: a.lat, lng: a.lng }, { lat: b.lat, lng: b.lng, parking: b.parking }, body.transport)).minutes,
@@ -150,6 +156,11 @@ export async function regenerateCourse(course: CourseRow, body: RegenerateBody, 
         weatherApplied,
         rainExpected: rain,
         rationale: result.rationale.join('\n'),
+        precip: {
+          type: precipType,
+          from: rain && rainFrom != null ? toHHMM(rainFrom) : null,
+          part: rain ? precipPart ?? (rainFrom === 0 ? 'allday' : rainFrom != null && rainFrom >= 720 ? 'pm' : null) : null,
+        },
       },
       c,
     );

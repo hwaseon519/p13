@@ -1,9 +1,11 @@
 import { pool, one, query, exec, type Db } from '../../db/pool.js';
 import { withTransaction } from '../../db/tx.js';
+import { LEARNING } from '../reviews/learning.js';
+import { labelOf } from './catalog.js';
 import { getAdapter } from '../../adapters/index.js';
 import type { EngineInput } from '../../adapters/recommendation/types.js';
 import { g1Block } from '../../gates/g1.js';
-import { toMin } from '../../lib/time.js';
+import { toHHMM, toMin } from '../../lib/time.js';
 import {
   budgetTotalOf,
   computeLegs,
@@ -13,6 +15,7 @@ import {
   requestById,
   spotFor,
   timePlan,
+  spotTimesOf,
   type RequestRow,
 } from './planner.js';
 
@@ -91,6 +94,13 @@ async function mergedPrefs(req: RequestRow, pref: { category: string; code: stri
   return prefs;
 }
 
+/** 학습 가중치가 기본값(1.0)보다 높은 업종 */
+async function learnedUpCategories(memberId: number | null): Promise<Set<string>> {
+  if (!memberId) return new Set();
+  const rows = await query<{ pref_code: string }>(pool, 'SELECT pref_code FROM user_pref_weight WHERE member_id = ? AND weight > ?', [memberId, LEARNING.base]);
+  return new Set(rows.map((r) => r.pref_code));
+}
+
 async function recentPlaces(memberId: number | null): Promise<Set<number>> {
   if (!memberId) return new Set();
   const rows = await query<{ place_id: number }>(
@@ -131,17 +141,22 @@ export async function runGeneration(courseId: number, prefOverride?: { category:
     const partySize = req.party_size ?? 1;
     const budget = budgetTotalOf(req);
 
-    // 날씨. 예보가 없으면 반영 없이 진행하고 표시한다. 조회 실패는 G1.
+    // 날씨. 예보가 없으면 반영 없이 진행하고 표시한다.
+    // 2차 R2-8 (FR-285): 조회 실패도 G1로 막지 않고 날씨 반영 없이 생성한다 (1차 Edge Case 대체, spec 2차 Assumptions).
     let weatherApplied = false;
     let rain = false;
     let rainFrom: number | null = null;
+    let precipType: 'none' | 'rain' | 'snow' | 'mixed' | null = null;
+    let precipPart: string | null = null;
     try {
       const f = await getAdapter('weather').forecast(req.region_code, req.visit_date);
       weatherApplied = f.available;
       rain = f.available && f.rain;
-      rainFrom = f.rainFromMinute;
+      rainFrom = f.available ? f.rainFromMinute : null;
+      precipType = f.available ? f.precipType ?? (f.rain ? 'rain' : 'none') : null;
+      precipPart = f.available ? f.part ?? null : null;
     } catch (e) {
-      return fail(courseId, memberId, '날씨 정보를 가져오지 못했습니다', 'engine');
+      weatherApplied = false;
     }
 
     const scope = await regionScope(req.region_code, !!req.include_nearby);
@@ -159,6 +174,7 @@ export async function runGeneration(courseId: number, prefOverride?: { category:
       indoorOutdoorPref: (req.indoor_outdoor_pref as any) ?? 'any',
       rain,
       rainFromMinute: rainFrom,
+      precipType: precipType ?? 'none',
       recentPlaceIds: await recentPlaces(memberId),
       seed: (courseId * 2654435761 + Date.now()) % 2 ** 31,
       travel: async (a, b) => (await routing.route({ lat: a.lat, lng: a.lng }, { lat: b.lat, lng: b.lng, parking: b.parking }, req.transport)).minutes,
@@ -187,17 +203,27 @@ export async function runGeneration(courseId: number, prefOverride?: { category:
     if (plan.totalCost > budget) return fail(courseId, memberId, `총비용 ${plan.totalCost.toLocaleString('ko-KR')}원이 예산 ${budget.toLocaleString('ko-KR')}원을 넘습니다`, 'budget');
     if (plan.issues.length) return fail(courseId, memberId, plan.issues[0], 'validation');
 
+    // 2차 R2-9 (FR-293): 학습으로 가중치가 오른 업종이 코스에 들어가면 근거에 알린다 (엔진 종류와 무관).
+    const learnedUp = await learnedUpCategories(memberId);
+    const pickedLearned = [...new Set(result.spots.map((s) => places.get(s.placeId)!.category))].filter((cat) => learnedUp.has(cat));
+    if (pickedLearned.length) result.rationale.push(`이전에 높게 평가한 ${pickedLearned.map(labelOf).join('·')}을(를) 더 넣었어요`);
+
+    const times = spotTimesOf(plan);
     await withTransaction(async (c) => {
       const ids: number[] = [];
       for (let i = 0; i < planSpots.length; i++) {
         const s = planSpots[i];
-        const r = await exec(c, `INSERT INTO course_spot (course_id, spot_type, place_id, visit_order, stay_minutes, estimated_cost) VALUES (?,?,?,?,?,?)`, [
+        const t = times[i]; // 2차 R2-5 (FR-251): 방문 시각 저장
+        const r = await exec(c, `INSERT INTO course_spot (course_id, spot_type, place_id, visit_order, stay_minutes, estimated_cost, arrive_time, start_time, end_time) VALUES (?,?,?,?,?,?,?,?,?)`, [
           courseId,
           s.spotType,
           s.placeId,
           i + 1,
           s.stayMinutes,
           s.estimatedCost,
+          t.arriveTime,
+          t.startTime,
+          t.endTime,
         ]);
         ids.push(r.insertId);
       }
@@ -214,8 +240,18 @@ export async function runGeneration(courseId: number, prefOverride?: { category:
       }
       await exec(
         c,
-        `UPDATE course SET status = 'active', engine = ?, weather_applied = ?, rain_expected = ?, rationale = ?, failure_reason = NULL, updated_at = CURRENT_TIMESTAMP WHERE course_id = ?`,
-        [getAdapter('recommendation').name, weatherApplied, rain, result.rationale.join('\n'), courseId],
+        `UPDATE course SET status = 'active', engine = ?, weather_applied = ?, rain_expected = ?, precip_type = ?, precip_from = ?, precip_part = ?,
+                rationale = ?, failure_reason = NULL, updated_at = CURRENT_TIMESTAMP WHERE course_id = ?`,
+        [
+          getAdapter('recommendation').name,
+          weatherApplied,
+          rain,
+          precipType,
+          rain && rainFrom != null ? toHHMM(rainFrom) : null,
+          rain ? precipPart ?? (rainFrom === 0 ? 'allday' : rainFrom != null && rainFrom >= 720 ? 'pm' : null) : null,
+          result.rationale.join('\n'),
+          courseId,
+        ],
       );
     });
   } catch (e) {

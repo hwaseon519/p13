@@ -36,6 +36,8 @@ export interface EngineInput {
   indoorOutdoorPref: 'any' | 'indoor' | 'outdoor';
   rain: boolean;
   rainFromMinute: number | null;
+  /** 2차 R2-8: 강수 형태. 없으면 rain이 true일 때 비로 본다. */
+  precipType?: 'none' | 'rain' | 'snow' | 'mixed';
   /** 다양성: 같은 회원의 최근 코스에 쓰인 장소 */
   recentPlaceIds: Set<number>;
   /** 결정적인 변주를 위한 시드 */

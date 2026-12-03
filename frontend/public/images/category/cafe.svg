@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" role="img" aria-label="카페 기본 그림">
+  <!-- 2차 R2-6 (FR-262): 사진이 없을 때 쓰는 업종별 기본 그림. 색은 SD_04 토큰 값 (#FFF1EC / #B54708). -->
+  <rect width="320" height="200" fill="#FFF1EC"/>
+  <g fill="none" stroke="#B54708" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" transform="translate(120 60)"><path d="M4 20h56v28a24 24 0 0 1-24 24h-8A24 24 0 0 1 4 48zM60 28h8a12 12 0 0 1 0 24h-8M20 0v8M36 0v8"/></g>
+  <text x="160" y="176" text-anchor="middle" font-family="Pretendard, 'Apple SD Gothic Neo', sans-serif" font-size="18" font-weight="700" fill="#B54708">카페</text>
+</svg>

@@ -8,6 +8,7 @@ import { optionalAuth } from './middleware/auth.js';
 import { readGuest } from './middleware/guest.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { regionsRouter } from './modules/regions/regions.routes.js';
+import { regionsAdminRouter } from './modules/regions/admin.routes.js';
 import { coursesRouter } from './modules/courses/courses.routes.js';
 import { notificationsRouter } from './modules/notifications/notifications.routes.js';
 import { dashboardRouter } from './modules/dashboard/dashboard.routes.js';
@@ -30,6 +31,7 @@ export function createApp() {
   api.use(optionalAuth, readGuest, checkOrigin);
   api.use(authRouter);
   api.use(regionsRouter);
+  api.use(regionsAdminRouter); // 2차 R2-13
   api.use(coursesRouter);
   api.use(notificationsRouter);
   api.use(dashboardRouter);

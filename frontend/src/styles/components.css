@@ -99,7 +99,8 @@ textarea.input{height:auto;min-height:96px;padding:12px 14px;resize:vertical}
 .budget.over .budget-fill{background:var(--danger-600)}
 .budget.over .budget-row b{color:var(--danger-600)}
 .budget.warn .budget-row b{color:var(--warning-600)}
-@media (max-width:640px){.step .lbl{display:none}.step.cur .lbl{display:inline}}
+/* 2차 R2-10: 좁은 화면에서 글자는 숨기되 버튼 이름(화면낭독기)은 남긴다 */
+@media (max-width:640px){.step .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.step.cur .lbl{position:static;width:auto;height:auto;overflow:visible;clip:auto}}
 
 /* ---------- C2 게이트 차단 블록 ---------- */
 .gate{border-radius:var(--r-lg);padding:18px 20px;display:grid;grid-template-columns:auto 1fr;gap:4px 14px;border:1px solid}
@@ -171,7 +172,7 @@ textarea.input{height:auto;min-height:96px;padding:12px 14px;resize:vertical}
 .delta{font-size:12px;font-weight:800;padding:1px 6px;border-radius:4px;margin-left:6px}
 .delta.up{background:var(--danger-50);color:var(--danger-600)}
 .delta.down{background:var(--success-50);color:var(--success-600)}
-.delta.flat{background:var(--surface-2);color:var(--text-3)}
+.delta.flat{background:var(--surface-2);color:var(--text-2)}
 .diff-hl{background:linear-gradient(transparent 60%,color-mix(in srgb,var(--accent-500) 28%,transparent) 60%);font-weight:700}
 
 /* Global error bar / toast / skeleton */
@@ -197,3 +198,12 @@ textarea.input{height:auto;min-height:96px;padding:12px 14px;resize:vertical}
 .spotlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--s2)}
 .confirm-check{display:flex;gap:var(--s3);align-items:flex-start;margin-top:var(--s4);cursor:pointer;font-weight:600}
 .confirm-check input{width:20px;height:20px;margin-top:2px;flex:none;accent-color:var(--action)}
+
+/* 2차 R2-10 (FR-302~304): 640px 이하 — 누르는 곳 44px 이상, 입력 글자 16px(iOS 확대 방지). components.css 마지막에 둬서 위 규칙보다 우선한다. */
+@media (max-width:640px){
+  .btn-sm{--h:44px}
+  .chipx,.seg button{height:44px}
+  .daygrid button{width:44px;height:44px}
+  .step{min-height:44px}
+  input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px !important}
+}

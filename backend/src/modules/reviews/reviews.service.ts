@@ -4,6 +4,8 @@ import { ConflictError, NotFoundError, ValidationError } from '../../lib/errors.
 import { judgeReview, g3Hold, G3_USER_INFO } from '../../gates/g3.js';
 import { loadPlaces, placeSummary, staleCutoff } from '../courses/planner.js';
 import { applyNormalReview } from './learning.js';
+import { hasConsent } from '../auth/consent.js';
+import { labelOf } from '../courses/catalog.js';
 import { courseReviewOf, currentCourseOf, insertReview, placeSpotsOf, type NewSpotReview } from './reviews.repo.js';
 
 export interface ReviewInput {
@@ -16,9 +18,16 @@ export interface ReviewInput {
 export interface ReviewResult {
   status: 'normal' | 'held' | 'rejected';
   block: typeof G3_USER_INFO | null;
+  /** 2차 R2-9 (FR-291, FR-292): 이번 평가로 바뀐 취향. 보류 평가·미동의면 빈 배열 */
+  tasteChanges?: { prefCategory: string; prefCode: string; label: string; direction: 'up' | 'down'; message: string }[];
+  learningConsent?: boolean;
 }
 
-const toResult = (status: string): ReviewResult => ({ status: status as ReviewResult['status'], block: status === 'held' ? G3_USER_INFO : null });
+const toResult = (status: string, extra: Partial<ReviewResult> = {}): ReviewResult => ({
+  status: status as ReviewResult['status'],
+  block: status === 'held' ? G3_USER_INFO : null,
+  ...extra,
+});
 
 /** 소유자만 접근한다. 소유자가 아니면 존재 여부를 드러내지 않도록 404 (FR-004). */
 async function ownedCompleted(memberId: number, courseCode: string) {
@@ -74,12 +83,20 @@ export async function submitReview(memberId: number, courseCode: string, input: 
       const verdict = await judgeReview(memberId, { courseId: course.course_id, spotReviews }, c);
       const status = verdict.held ? 'held' : 'normal';
       const reviewId = await insertReview(c, { courseId: course.course_id, memberId, status, spotReviews, ...pick(input) });
+      const learningConsent = await hasConsent(memberId, 'preference', c);
       if (verdict.held) {
         await g3Hold({ memberId, courseReviewId: reviewId, verdict }, c);
-      } else {
-        await applyNormalReview(memberId, course.course_id, c);
+        return toResult(status, { tasteChanges: [], learningConsent });
       }
-      return toResult(status);
+      const learned = await applyNormalReview(memberId, course.course_id, c);
+      const tasteChanges = learned.changes.map((x) => ({
+        prefCategory: x.prefCategory,
+        prefCode: x.prefCode,
+        label: labelOf(x.prefCode),
+        direction: x.direction,
+        message: x.direction === 'up' ? `${labelOf(x.prefCode)}을(를) 더 추천할게요` : `${labelOf(x.prefCode)}은(는) 덜 추천할게요`,
+      }));
+      return toResult(status, { tasteChanges, learningConsent });
     });
   } catch (e: any) {
     if (e?.code === 'ER_DUP_ENTRY') throw new ConflictError('REVIEW_DUPLICATE', '이미 평가를 제출한 코스입니다');

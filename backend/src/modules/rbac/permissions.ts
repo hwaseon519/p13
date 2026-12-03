@@ -18,7 +18,9 @@ export type Permission =
   | 'moderation:price'
   | 'account:manage'
   | 'rbac:view'
-  | 'dashboard:admin';
+  | 'dashboard:admin'
+  | 'place:manage_all'
+  | 'region:manage';
 
 export const PERMISSION_LABELS: Record<Permission, string> = {
   'course:create': '맞춤 코스 생성',
@@ -33,20 +35,22 @@ export const PERMISSION_LABELS: Record<Permission, string> = {
   'account:manage': '기관 계정 생성·연결·비활성화',
   'rbac:view': '역할·권한 매트릭스 조회',
   'dashboard:admin': '운영 대시보드 조회',
+  'place:manage_all': '전체 장소 등록·수정·비활성화와 일괄 등록',
+  'region:manage': '추천 지역 공개·인근 지역 관리',
 };
 
 export const ROLE_META: Record<Role, { label: string; description: string }> = {
   user: { label: '일반 사용자', description: '코스를 만들고 예약·평가까지 이용하는 회원' },
   store_admin: { label: '제휴매장관리자', description: '담당 매장의 영업 정보를 직접 관리' },
   gov_admin: { label: '지자체담당자', description: '소속 기관의 관광지·축제 정보를 등록' },
-  admin: { label: '운영자', description: '보류 평가·가격 변경 검수와 기관 계정 관리' },
+  admin: { label: '운영자', description: '보류 평가·가격 변경 검수, 기관 계정, 장소·추천 지역 관리' },
 };
 
 export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
   user: ['course:create', 'course:manage_own', 'reservation:manage_own', 'review:create', 'notification:read_own'],
   store_admin: ['place:manage_own', 'notification:read_own'],
   gov_admin: ['place:register_gov', 'notification:read_own'],
-  admin: ['moderation:review', 'moderation:price', 'account:manage', 'rbac:view', 'dashboard:admin'],
+  admin: ['moderation:review', 'moderation:price', 'account:manage', 'rbac:view', 'dashboard:admin', 'place:manage_all', 'region:manage'],
 };
 
 export const ROLES = Object.keys(ROLE_PERMISSIONS) as Role[];
@@ -60,5 +64,14 @@ export const requirePermission =
   (req, _res, next) => {
     if (!req.member) return next(new UnauthorizedError());
     if (!perms.every((p) => hasPermission(req.member!.role, p))) return next(new ForbiddenError());
+    next();
+  };
+
+/** 2차: 나열한 권한 중 하나만 있어도 통과 (예: place:manage_all 또는 place:register_gov) */
+export const requireAnyPermission =
+  (...perms: Permission[]): RequestHandler =>
+  (req, _res, next) => {
+    if (!req.member) return next(new UnauthorizedError());
+    if (!perms.some((p) => hasPermission(req.member!.role, p))) return next(new ForbiddenError());
     next();
   };

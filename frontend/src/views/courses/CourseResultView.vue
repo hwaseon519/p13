@@ -18,6 +18,12 @@ import ProgressRail from '@/components/ProgressRail.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import CourseActions from '@/components/CourseActions.vue';
 import AppIcon from '@/components/AppIcon.vue';
+import CourseMap from '@/components/CourseMap.vue';
+import MobileSummaryBar from '@/components/MobileSummaryBar.vue';
+import WeatherSummary from '@/components/WeatherSummary.vue';
+import SaveCourseButton from '@/components/SaveCourseButton.vue';
+import ConfirmDialog from '@/components/ConfirmDialog.vue';
+import PlacePhoto from '@/components/PlacePhoto.vue';
 
 const props = defineProps<{ courseCode: string }>();
 const router = useRouter();
@@ -110,6 +116,49 @@ async function run(kind: 'confirm' | 'complete' | 'retry') {
   }
 }
 const PARKING = (v: boolean | null | undefined) => (v == null ? '정보 없음' : v ? '주차 가능' : '주차 불가');
+
+// 2차 R2-5 (FR-253, FR-254): 지도 번호를 누르면 해당 카드로 이동하고 강조한다.
+const selectedSpotId = ref<number | null>(null);
+function selectSpot(spotId: number) {
+  selectedSpotId.value = spotId;
+  const card = document.querySelector<HTMLElement>(`[data-spot-id="${spotId}"]`);
+  card?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+watch(() => course.value?.versionNo, () => (selectedSpotId.value = null));
+const perPerson = computed(() =>
+  course.value?.perPersonCost != null ? { cost: course.value.perPersonCost, remaining: course.value.perPersonRemaining ?? 0 } : null,
+);
+const showResult = computed(() => !!course.value && !['generating', 'failed'].includes(course.value.status));
+
+// 2차 R2-7 (FR-274, FR-275): 내 목록에서 삭제
+const confirmDelete = ref(false);
+const deleting = ref(false);
+async function doDelete() {
+  deleting.value = true;
+  try {
+    await courseApi.remove(props.courseCode);
+    ui.toast('코스를 내 목록에서 삭제했어요', 'success');
+    void router.push('/my/courses');
+  } catch (e) {
+    ui.toast(e instanceof ApiError ? e.message : '삭제하지 못했어요', 'danger', 6000);
+  } finally {
+    deleting.value = false;
+    confirmDelete.value = false;
+  }
+}
+
+// 2차 R2-6 (FR-263): 상세 창 보조
+const DAY = ['일', '월', '화', '수', '목', '금', '토'];
+const closedDays = (d?: number[]) => (d?.length ? d.map((x) => `${DAY[x]}요일`).join(', ') : '없음');
+async function copyAddress(addr?: string) {
+  if (!addr) return;
+  try {
+    await navigator.clipboard.writeText(addr);
+    ui.toast('주소를 복사했어요', 'success');
+  } catch {
+    ui.toast('주소를 복사하지 못했어요. 길게 눌러 직접 복사해 주세요', 'danger');
+  }
+}
 </script>
 <template>
   <div class="container page">
@@ -155,9 +204,7 @@ const PARKING = (v: boolean | null | undefined) => (v == null ? '정보 없음' 
         <!-- 결과 -->
         <template v-else>
           <div class="stack" style="margin-top: var(--s4)">
-            <p v-if="course.weatherApplied === false" class="gate gate-warn" role="note" style="grid-template-columns: 1fr">
-              <span><AppIcon name="rain" small /> 날씨 정보를 가져오지 못해 이번 코스에는 날씨를 반영하지 못했어요. 방문 전에 예보를 한 번 더 확인해 주세요.</span>
-            </p>
+            <WeatherSummary :weather="course.weather" :weather-applied="course.weatherApplied" />
             <p v-if="course.changeReason" class="small muted">변경 사유: {{ course.changeReason }}</p>
             <GateBlock v-if="gate" :info="gate" />
             <p v-if="course.pendingDisruptionCount" class="gate gate-warn" role="alert" style="grid-template-columns: 1fr">
@@ -167,12 +214,20 @@ const PARKING = (v: boolean | null | undefined) => (v == null ? '정보 없음' 
             <div class="grid g2" style="align-items: start">
               <ol class="course" style="list-style: none; margin: 0; padding: 0" aria-label="코스 일정">
                 <li v-for="s in sortedSpots" :key="s.spotId">
-                  <CourseCard :spot="s" @open="detail = $event" />
+                  <CourseCard
+                    :spot="s"
+                    :selected="s.spotId === selectedSpotId"
+                    :course-code="['active', 'in_use'].includes(course.status) ? course.courseCode : undefined"
+                    :times-estimated="course.timesEstimated"
+                    :precip-type="course.weather?.precipType"
+                    @open="detail = $event"
+                  />
                   <LegRow v-if="legAfter(s.spotId)" :leg="legAfter(s.spotId)!" />
                 </li>
                 <li v-if="!sortedSpots.length" class="muted">이 코스에는 아직 장소가 없어요.</li>
               </ol>
               <aside class="stack" aria-label="코스 요약" style="position: sticky; top: 80px">
+                <CourseMap v-if="course.mapPoints" :points="course.mapPoints" :missing="course.missingMapPoints" :selected-spot-id="selectedSpotId" @select="selectSpot" />
                 <div class="panel stack">
                   <h2 style="margin: 0">요약</h2>
                   <div class="cmp-rows">
@@ -180,7 +235,16 @@ const PARKING = (v: boolean | null | undefined) => (v == null ? '정보 없음' 
                     <div class="row" style="justify-content: space-between"><span class="muted">장소</span><strong class="num">{{ sortedSpots.length }}곳</strong></div>
                     <div class="row" style="justify-content: space-between"><span class="muted">총 체류</span><strong class="num">{{ minutes(totalStay) }}</strong></div>
                   </div>
-                  <BudgetBar v-bind="course.budget" />
+                  <BudgetBar v-bind="course.budget" :per-person="perPerson" />
+                  <SaveCourseButton v-if="!auth.me || course.saved !== undefined" :course-code="course.courseCode" :saved="course.saved" @change="course.saved = $event" />
+                  <template v-if="course.deletable !== undefined">
+                    <AppButton variant="ghost" block :disabled="!course.deletable" :disabled-reason="course.deleteBlockedReason ?? undefined" data-testid="delete-course" @click="confirmDelete = true">코스 삭제</AppButton>
+                    <p v-if="!course.deletable" class="small muted" style="margin: 0" data-testid="delete-blocked">
+                      ✕ {{ course.deleteBlockedReason }} — {{ course.deleteHowTo }}
+                      <RouterLink v-if="course.status === 'in_use'" :to="`/courses/${course.courseCode}/live`">이용 화면으로</RouterLink>
+                      <RouterLink v-else :to="`/courses/${course.courseCode}/reservations`">예약 관리로</RouterLink>
+                    </p>
+                  </template>
                 </div>
                 <div class="panel stack">
                   <h2 style="margin: 0">다음 단계</h2>
@@ -209,11 +273,30 @@ const PARKING = (v: boolean | null | undefined) => (v == null ? '정보 없음' 
       </template>
     </template>
 
+    <MobileSummaryBar v-if="showResult && course" :total="course.budget.total" :spent="course.budget.spent" :per-person="perPerson" />
+    <ConfirmDialog :open="confirmDelete" title="이 코스를 삭제할까요?" confirm-label="삭제" danger :busy="deleting" @confirm="doDelete" @cancel="confirmDelete = false">
+      <p style="margin: 0">내 코스 목록과 저장 목록에서 사라지고 다시 열 수 없어요. 남긴 평가는 그대로 유지돼요.</p>
+    </ConfirmDialog>
+
     <AppModal :open="!!detail" :title="detail?.place?.name ?? '장소 상세'" variant="sheet" width="440px" @close="detail = null">
+      <p v-if="detail?.place && detail.place.active === false" class="gate gate-block" role="alert" style="grid-template-columns: 1fr" data-testid="place-inactive">✕ 더 이상 운영하지 않는 장소예요. "이 장소 바꾸기"로 다른 곳을 골라 주세요.</p>
+      <PlacePhoto v-if="detail?.place" :name="detail.place.name" :category="detail.place.category" :photo="detail.place.photo" size="lg" style="margin-bottom: var(--s3)" />
       <dl v-if="detail?.place" class="detail-dl">
-        <dt>업종</dt><dd>{{ detail.place.category }}</dd>
+        <dt>업종</dt><dd>{{ detail.place.categoryLabel ?? detail.place.category }}</dd>
         <dt>실내·실외</dt><dd>{{ { indoor: '⌂ 실내', outdoor: '☀ 실외', both: '실내·실외' }[detail.place.indoorOutdoor] }}</dd>
-        <dt>주소</dt><dd>{{ detail.place.address ?? '정보 없음' }}</dd>
+        <dt>주소</dt>
+        <dd>
+          {{ detail.place.address ?? '정보 없음' }}
+          <button v-if="detail.place.address" type="button" class="btn btn-ghost btn-sm" data-testid="copy-address" @click="copyAddress(detail.place.address)">주소 복사</button>
+        </dd>
+        <dt>영업시간</dt>
+        <dd>
+          <template v-if="detail.place.openTime">{{ detail.place.openTime }} ~ {{ detail.place.closeTime }}</template><template v-else>정보 없음</template>
+          <template v-if="detail.place.closedOnVisitDate"> · <strong style="color: var(--danger-600)">✕ 방문일 휴무</strong></template>
+        </dd>
+        <dt>브레이크</dt><dd>{{ detail.place.breakStart ? `${detail.place.breakStart} ~ ${detail.place.breakEnd}` : '없음' }}</dd>
+        <dt>정기 휴무</dt><dd>{{ closedDays(detail.place.weeklyClosedDays) }}</dd>
+        <dt>전화</dt><dd><a v-if="detail.place.phone" :href="`tel:${detail.place.phone.replace(/[^0-9+]/g, '')}`">{{ detail.place.phone }}</a><template v-else>정보 없음</template></dd>
         <dt>평점</dt><dd>{{ detail.place.avgRating != null ? `★ ${detail.place.avgRating.toFixed(1)}` : '아직 없음' }}</dd>
         <dt>평균 가격</dt><dd>{{ won(detail.place.avgPrice) }}</dd>
         <dt>리뷰 요약</dt><dd>{{ detail.place.reviewSummary ?? '아직 리뷰가 없어요' }}</dd>

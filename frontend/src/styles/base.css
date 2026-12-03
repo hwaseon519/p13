@@ -45,3 +45,13 @@ table.t{width:100%;border-collapse:collapse;font-size:14px;background:var(--surf
   .panel{padding:var(--s4)}
   .page{padding:var(--s5) 0 var(--s12)}
 }
+/* 2차 R2-10 (FR-301~305): 360px 폭에서 가로 스크롤 없이, 누르는 곳은 44px 이상 */
+html,body{max-width:100%;overflow-x:hidden}
+img,svg,video{max-width:100%}
+@media (max-width:640px){
+  .container{padding-left:var(--s4);padding-right:var(--s4)}
+  .page-head{align-items:flex-start}
+  .page-head > .row,.page-head > .btn{width:100%}
+  .row{min-width:0}
+  table{font-size:13px}
+}

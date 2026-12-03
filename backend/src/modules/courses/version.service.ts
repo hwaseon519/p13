@@ -4,6 +4,7 @@ import { withTransaction } from '../../db/tx.js';
 import { getAdapter } from '../../adapters/index.js';
 import { ConflictError, NotFoundError } from '../../lib/errors.js';
 import type { PlanLeg, PlanSpot } from './planner.js';
+import { persistSpotTimes } from './context.js';
 
 /** data-model §5: 코스 새 버전 생성 규칙. 모든 단계는 한 트랜잭션에서 처리한다 (A6). */
 
@@ -25,6 +26,8 @@ export interface CreateVersionArgs {
   weatherApplied?: boolean;
   rainExpected?: boolean;
   rationale?: string | null;
+  /** 2차 R2-8: 새로 조회한 강수 형태·시작 시각·시간대. 생략하면 기준 버전 값을 이어받는다. */
+  precip?: { type: string | null; from: string | null; part: string | null };
 }
 
 export interface CreatedVersion {
@@ -120,8 +123,8 @@ async function insertVersion(conn: PoolConnection, base: any, a: CreateVersionAr
   const res = await exec(
     conn,
     `INSERT INTO course (course_code, request_id, member_id, version_no, status, parent_course_id, change_reason, engine,
-                         weather_applied, rain_expected, rationale)
-     VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
+                         weather_applied, rain_expected, rationale, precip_type, precip_from, precip_part)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
     [
       base.course_code,
       a.requestId ?? base.request_id,
@@ -134,6 +137,10 @@ async function insertVersion(conn: PoolConnection, base: any, a: CreateVersionAr
       a.weatherApplied ?? base.weather_applied,
       a.rainExpected ?? base.rain_expected,
       a.rationale === undefined ? base.rationale : a.rationale,
+      // 2차 R2-8 (FR-284): 새 버전도 같은 날씨 요약을 이어 받는다
+      a.precip ? a.precip.type : base.precip_type ?? null,
+      a.precip ? a.precip.from : base.precip_from ?? null,
+      a.precip ? a.precip.part : base.precip_part ?? null,
     ],
   );
   const courseId = res.insertId;
@@ -154,6 +161,8 @@ async function insertVersion(conn: PoolConnection, base: any, a: CreateVersionAr
       [courseId, ids[l.fromIndex], ids[l.toIndex], l.transport, l.travelMinutes, l.distanceKm, l.isEstimated],
     );
   }
+  // 2차 R2-4·R2-5 (FR-243, FR-256): 새 버전의 방문 시각도 저장한다.
+  await persistSpotTimes(courseId, conn);
   return { courseId, versionNo };
 }
 

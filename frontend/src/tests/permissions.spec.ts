@@ -15,7 +15,8 @@ describe('권한 헬퍼', () => {
   });
 
   it('역할 표가 서버 정의와 같다', () => {
-    expect(ROLE_PERMISSIONS.admin).toEqual(['moderation:review', 'moderation:price', 'account:manage', 'rbac:view', 'dashboard:admin']);
+    // 2차 T017: place:manage_all, region:manage 추가 (specs/002-day-course-improvements/plan.md Complexity Tracking, RG-27 예외)
+    expect(ROLE_PERMISSIONS.admin).toEqual(['moderation:review', 'moderation:price', 'account:manage', 'rbac:view', 'dashboard:admin', 'place:manage_all', 'region:manage']);
     expect(ROLE_PERMISSIONS.store_admin).toContain('place:manage_own');
     expect(ROLE_PERMISSIONS.gov_admin).toContain('place:register_gov');
   });

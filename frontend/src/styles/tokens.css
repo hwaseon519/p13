@@ -25,6 +25,8 @@
 
   /* Type */
   --font:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;
+  /* 2차 R2-1: 홈 슬로건 크기 (SD_04 Display 단계) */
+  --fs-slogan:clamp(32px,6vw,56px);
   --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
   /* Spacing (4pt) */
   --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:24px; --s8:32px; --s10:40px; --s12:48px; --s16:64px;

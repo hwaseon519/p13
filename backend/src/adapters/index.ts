@@ -9,6 +9,7 @@ import { ClaudeEngine } from './recommendation/claude.js';
 import { EstimateRouting } from './routing/estimate.js';
 import { KakaoRouting } from './routing/kakao.js';
 import { WeatherSimulator } from './weather/simulator.js';
+import { KmaWeather } from './weather/kma.js';
 import { BookingSimulator } from './booking/simulator.js';
 import { WebPushProvider } from './push/webpush.js';
 
@@ -33,7 +34,8 @@ function build(): Adapters {
   return {
     recommendation,
     routing,
-    weather: weatherSimulator,
+    // 2차 R2-8 (FR-281): 키가 있을 때만 기상청, 아니면 1차 시뮬레이터
+    weather: config.WEATHER_PROVIDER === 'kma' && config.KMA_SERVICE_KEY ? new KmaWeather(config.KMA_SERVICE_KEY) : weatherSimulator,
     booking: bookingSimulator,
     push: new WebPushProvider(config.VAPID_PUBLIC_KEY, config.VAPID_PRIVATE_KEY, config.VAPID_SUBJECT),
   };

@@ -1,0 +1,591 @@
+openapi: 3.0.3
+info:
+  title: 하루코스 API — 2차 변경분
+  version: 2.0.0
+  description: |
+    1차 계약(specs/001-custom-day-course/contracts/openapi.yaml)에 더하는 변경만 적는다.
+    - 1차 경로·필드는 모두 유지한다. 아래 "changed" 표시 경로는 **응답 필드 추가** 또는 **선택 쿼리 추가**만 있다.
+    - 인증, 오류(Error), 게이트(GateError, 409) 형식은 1차와 같다. `$ref: v1#/...`는 1차 문서의 스키마를 뜻한다.
+    - x-fr은 specs/002-day-course-improvements/spec.md의 요구사항 번호, x-role은 필요한 권한이다.
+servers:
+  - url: /api/v1
+tags:
+  - name: regions
+  - name: courses
+  - name: library
+    description: 코스 저장·삭제 (R2-7)
+  - name: admin-dashboard
+  - name: admin-places
+  - name: admin-regions
+security:
+  - cookieAuth: []
+paths:
+  # ---------------- 지역 (R2-2, R2-13) ----------------
+  /regions:
+    get:
+      tags: [regions]
+      operationId: listRegions
+      x-change: changed
+      x-fr: [FR-222, FR-225, FR-332]
+      summary: 공개된 시·군·구 목록 (1차 응답 필드 유지 + parentCode/parentName/level)
+      description: 1차와 같이 배열을 반환한다. 2차부터 `level=district`이고 `is_open=TRUE`인 지역만 포함한다.
+      security: []
+      parameters:
+        - { name: parent, in: query, required: false, schema: { type: string }, description: 시·도 코드로 거르기 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/RegionV2' } }
+  /regions/provinces:
+    get:
+      tags: [regions]
+      operationId: listProvinces
+      x-change: new
+      x-fr: [FR-221, FR-222]
+      security: []
+      responses:
+        '200':
+          description: 17개 시·도와 공개 시·군·구 수
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [regionCode, name, openDistrictCount]
+                  properties:
+                    regionCode: { type: string, example: busan }
+                    name: { type: string, example: 부산광역시 }
+                    openDistrictCount: { type: integer, description: 0이면 화면에 "준비 중" 표시 }
+
+  # ---------------- 코스 조회·수정 (R2-3~R2-6, R2-8, R2-9) ----------------
+  /courses/{courseCode}:
+    get:
+      tags: [courses]
+      operationId: getCourse
+      x-change: changed
+      x-fr: [FR-231, FR-233, FR-251, FR-252, FR-262, FR-263, FR-284, FR-293]
+      summary: 1차 Course에 시각, 누적 비용, 날씨 요약, 사진·영업시간, 저장 상태를 더한다
+      description: 소유자가 삭제한 코스는 404를 반환한다(FR-274).
+      parameters: [ { $ref: '#/components/parameters/CourseCode' } ]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CourseV2' }
+        '404': { description: 없음 또는 삭제됨 }
+  /courses/{courseCode}/spots/{spotId}/alternatives:
+    get:
+      tags: [courses]
+      operationId: listAlternatives
+      x-change: changed
+      x-fr: [FR-241, FR-242, FR-283]
+      parameters:
+        - { $ref: '#/components/parameters/CourseCode' }
+        - { $ref: '#/components/parameters/SpotId' }
+        - { name: indoorOnly, in: query, required: false, schema: { type: boolean, default: false }, description: 실내·겸용 후보만 }
+      responses:
+        '200':
+          description: 1차 응답의 items 각각에 travelDiffMinutes, photo 필드 추가
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      description: 1차 항목(placeSummary + estimatedCost, costDiff, overBudget) + 아래 필드
+                      properties:
+                        travelDiffMinutes: { type: integer, description: 앞뒤 이동시간 합의 변화(분) }
+                        photo: { $ref: '#/components/schemas/Photo' }
+                  suggestions: { type: array, items: { type: string, enum: [expand_region, change_category] } }
+
+  # ---------------- 코스 저장·삭제 (R2-7) ----------------
+  /courses:
+    get:
+      tags: [courses, library]
+      operationId: listCourses
+      x-change: changed
+      x-fr: [FR-273, FR-274]
+      summary: 1차 목록 + saved 필터. 삭제한 코스는 항상 제외한다
+      parameters:
+        - { name: status, in: query, required: false, schema: { type: string } }
+        - { name: saved, in: query, required: false, schema: { type: boolean }, description: true면 저장한 코스만 최근 저장순 }
+      responses:
+        '200':
+          description: 1차 CourseSummary에 saved, savedAt, placeCount, totalCost 추가
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/CourseSummaryV2' } }
+  /courses/{courseCode}/save:
+    put:
+      tags: [library]
+      operationId: saveCourse
+      x-change: new
+      x-fr: [FR-271, FR-276]
+      x-role: 회원 (course:manage_own, 소유자)
+      parameters: [ { $ref: '#/components/parameters/CourseCode' } ]
+      responses:
+        '200': { description: 저장됨(멱등), content: { application/json: { schema: { $ref: '#/components/schemas/SaveState' } } } }
+        '401': { description: 비회원 — 화면은 로그인 안내(FR-272) }
+        '403': { description: 다른 사람의 코스 }
+    delete:
+      tags: [library]
+      operationId: unsaveCourse
+      x-change: new
+      x-fr: [FR-271]
+      parameters: [ { $ref: '#/components/parameters/CourseCode' } ]
+      responses:
+        '200': { description: 저장 취소(멱등), content: { application/json: { schema: { $ref: '#/components/schemas/SaveState' } } } }
+  /courses/{courseCode}/delete:
+    post:
+      tags: [library]
+      operationId: deleteCourse
+      x-change: new
+      x-fr: [FR-274, FR-275, FR-276]
+      x-role: 회원 (course:manage_own, 소유자)
+      description: 사용자 화면에서 숨긴다. 평가·통계·정산 기록은 유지한다. DELETE 메서드를 쓰지 않는 것은 1차 DELETE 경로와 충돌하지 않게 하려는 것이다.
+      parameters: [ { $ref: '#/components/parameters/CourseCode' } ]
+      responses:
+        '204': { description: 삭제됨 }
+        '403': { description: 다른 사람의 코스 }
+        '409':
+          description: 이용 중 또는 예약·대기가 남음. 화면은 버튼 비활성 + 사유 + 해결 방법(이용 완료, 예약 취소)
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  # ---------------- 평가 (R2-9) ----------------
+  /courses/{courseCode}/review:
+    post:
+      tags: [courses]
+      operationId: submitReview
+      x-change: changed
+      x-fr: [FR-291, FR-292, FR-294]
+      description: 1차 ReviewResult에 tasteChanges, learningConsent를 더한다. 요청 형식은 1차와 같다.
+      parameters: [ { $ref: '#/components/parameters/CourseCode' } ]
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  learningConsent: { type: boolean }
+                  tasteChanges:
+                    type: array
+                    description: 동의했고 정상 평가로 가중치가 바뀐 업종만. 보류·반려 평가는 포함하지 않는다
+                    items:
+                      type: object
+                      properties:
+                        prefCategory: { type: string }
+                        prefCode: { type: string }
+                        label: { type: string, example: 카페 }
+                        direction: { type: string, enum: [up, down] }
+
+  # ---------------- 관리자 대시보드 (R2-11) ----------------
+  /admin/dashboard:
+    get:
+      tags: [admin-dashboard]
+      operationId: getAdminDashboard
+      x-change: new
+      x-fr: [FR-311, FR-312, FR-313, FR-314, FR-315, FR-316, FR-317]
+      x-role: dashboard:admin
+      parameters:
+        - { name: from, in: query, required: false, schema: { type: string, format: date }, description: 없으면 오늘−dashboard.default_days }
+        - { name: to, in: query, required: false, schema: { type: string, format: date }, description: 없으면 오늘 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminDashboard' }
+        '400': { description: 기간 오류(from > to, 366일 초과) }
+        '403': { description: 권한 없음 }
+
+  # ---------------- 관리자 장소 관리 (R2-12) ----------------
+  /admin/places:
+    get:
+      tags: [admin-places]
+      operationId: searchPlacesAdmin
+      x-change: changed
+      x-fr: [FR-321]
+      x-role: place:manage_all (1차 account:manage도 계속 허용)
+      parameters:
+        - { name: region, in: query, schema: { type: string } }
+        - { name: category, in: query, schema: { type: string } }
+        - { name: q, in: query, schema: { type: string }, description: 이름 검색 }
+        - { name: active, in: query, schema: { type: boolean } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 }, description: '구현 동기화(T109) — page가 없으면 1차 계정 관리 화면용 배열([{placeId,name,regionName}], 최대 50건)을 그대로 돌려준다(RG-26). page가 있으면 아래 객체 형식이며 운영자(admin)만 쓸 수 있다.' }
+      responses:
+        '200': { description: 'page 있음 — { items, total, page, pageSize(20) } / page 없음 — 1차 배열', content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: '#/components/schemas/AdminPlace' } }, total: { type: integer }, page: { type: integer }, pageSize: { type: integer } } } } } }
+    post:
+      tags: [admin-places]
+      operationId: createPlaceAdmin
+      x-change: new
+      x-fr: [FR-321, FR-322, FR-323, FR-324]
+      x-role: place:manage_all
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/AdminPlaceInput' } } }
+      responses:
+        '201': { description: 등록됨 }
+        '200': { description: 'mergeInto로 기존 장소에 합친 경우 (merged=true)' }
+        '409': { description: '중복 후보 — code DUPLICATE_PLACE, existing·candidates(1차 PlaceView), nextActions [merge, separate]. mergeInto 또는 forceSeparate로 다시 요청. 값 오류(영업시간 역전 등)는 1차 GateError 형식 409 gate G4 + fields' }
+        '400': { description: '필수 항목 누락·형식 오류 — code VALIDATION, fields (1차 형식). 구현 동기화(T109): 계획의 422 대신 1차와 같은 400/409를 쓴다' }
+  /admin/places/{placeId}:
+    patch:
+      tags: [admin-places]
+      operationId: updatePlaceAdmin
+      x-change: new
+      x-fr: [FR-321, FR-322, FR-323, FR-326, FR-327]
+      x-role: place:manage_all
+      parameters: [ { name: placeId, in: path, required: true, schema: { type: integer, format: int64 } } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - { $ref: '#/components/schemas/AdminPlaceInput' }
+                - type: object
+                  required: [changeReason]
+                  properties: { changeReason: { type: string, maxLength: 500 } }
+      responses:
+        '200': { description: '수정됨. changedFields, notifiedCourses(영향 코스 알림 수) 포함' }
+        '400': { description: 형식 오류 (VALIDATION) }
+        '409': { description: 값 오류 — 1차 GateError 형식(gate G4, fields) }
+  /admin/places/{placeId}/active:
+    put:
+      tags: [admin-places]
+      operationId: setPlaceActive
+      x-change: new
+      x-fr: [FR-325, FR-327]
+      x-role: place:manage_all
+      parameters: [ { name: placeId, in: path, required: true, schema: { type: integer, format: int64 } } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [active, changeReason], properties: { active: { type: boolean }, changeReason: { type: string } } } } }
+      responses:
+        '200': { description: 비활성화(삭제) 또는 재활성화 }
+  /admin/places/{placeId}/closures:
+    put:
+      tags: [admin-places]
+      operationId: setPlaceClosures
+      x-change: new
+      x-fr: [FR-322, FR-327]
+      x-role: place:manage_all
+      parameters: [ { name: placeId, in: path, required: true, schema: { type: integer, format: int64 } } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [changeReason]
+              properties:
+                weeklyDays: { type: array, items: { type: integer, minimum: 0, maximum: 6 } }
+                tempDates: { type: array, items: { type: string, format: date } }
+                changeReason: { type: string }
+      responses:
+        '200': { description: 저장됨. 영향 코스 알림 대상 수 포함 }
+  /admin/places/import/template:
+    get:
+      tags: [admin-places]
+      operationId: downloadImportTemplate
+      x-change: new
+      x-fr: [FR-328]
+      x-role: place:manage_all 또는 place:register_gov
+      responses:
+        '200': { description: CSV 양식 (UTF-8 BOM, 머리글 + 예시 1행), content: { text/csv: { schema: { type: string } } } }
+  /admin/places/import:
+    post:
+      tags: [admin-places]
+      operationId: previewImport
+      x-change: new
+      x-fr: [FR-328, FR-329]
+      x-role: place:manage_all 또는 place:register_gov(관할 지역 행만 유효)
+      requestBody:
+        required: true
+        content:
+          text/csv:
+            schema: { type: string, description: '최대 import.max_rows 행, 2MB' }
+      responses:
+        '201': { description: 미리보기 작업 생성, content: { application/json: { schema: { $ref: '#/components/schemas/ImportJob' } } } }
+        '413': { description: 행 수 또는 크기 초과 }
+  /admin/places/import/{jobId}/commit:
+    post:
+      tags: [admin-places]
+      operationId: commitImport
+      x-change: new
+      x-fr: [FR-329]
+      x-role: 작업 작성자
+      parameters: [ { name: jobId, in: path, required: true, schema: { type: integer, format: int64 } } ]
+      responses:
+        '200': { description: 오류 없는 행만 저장, content: { application/json: { schema: { $ref: '#/components/schemas/ImportJob' } } } }
+        '409': { description: 이미 확정됐거나 만료됨 }
+
+  # ---------------- 관리자 추천 지역 (R2-13) ----------------
+  /admin/regions:
+    get:
+      tags: [admin-regions]
+      operationId: listRegionsAdmin
+      x-change: new
+      x-fr: [FR-331]
+      x-role: region:manage
+      responses:
+        '200': { description: 모든 지역(비공개 포함), content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/AdminRegion' } } } } }
+    post:
+      tags: [admin-regions]
+      operationId: createDistrict
+      x-change: new
+      x-fr: [FR-221, FR-331]
+      x-role: region:manage
+      description: 새 시·군·구를 비공개로 만든다.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [regionCode, name, shortName, parentCode, centerLat, centerLng]
+              properties:
+                regionCode: { type: string, pattern: '^[a-z]+-[a-z0-9-]+$', example: busan-haeundae }
+                name: { type: string, example: 부산광역시 해운대구 }
+                shortName: { type: string, example: 해운대구 }
+                parentCode: { type: string, example: busan }
+                centerLat: { type: number }
+                centerLng: { type: number }
+      responses:
+        '201': { description: 생성됨 (is_open=false) }
+        '409': { description: 코드 중복 }
+  /admin/regions/{regionCode}/open:
+    put:
+      tags: [admin-regions]
+      operationId: setRegionOpen
+      x-change: new
+      x-fr: [FR-332, FR-333, FR-335]
+      x-role: region:manage
+      parameters: [ { name: regionCode, in: path, required: true, schema: { type: string } } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [open]
+              properties:
+                open: { type: boolean }
+                confirmBelowThreshold: { type: boolean, default: false, description: 기준 미달 지역 공개 시 true 필요 }
+      responses:
+        '200': { description: 변경됨 }
+        '409': { description: '기준 미달인데 confirmBelowThreshold=false. 화면은 확인 대화상자를 띄운다' }
+  /admin/regions/{regionCode}/adjacent:
+    put:
+      tags: [admin-regions]
+      operationId: setRegionAdjacent
+      x-change: new
+      x-fr: [FR-334, FR-335]
+      x-role: region:manage
+      parameters: [ { name: regionCode, in: path, required: true, schema: { type: string } } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [adjacentCodes], properties: { adjacentCodes: { type: array, items: { type: string } } } } } }
+      responses:
+        '200': { description: '양방향으로 저장 (A→B, B→A)' }
+
+components:
+  securitySchemes:
+    cookieAuth: { type: apiKey, in: cookie, name: hc_access }
+  parameters:
+    CourseCode: { name: courseCode, in: path, required: true, schema: { type: string, maxLength: 20 } }
+    SpotId: { name: spotId, in: path, required: true, schema: { type: integer, format: int64 } }
+  schemas:
+    Error:
+      description: 1차 Error와 같다
+      type: object
+      properties: { code: { type: string }, message: { type: string } }
+    RegionV2:
+      description: 1차 Region + 아래 필드
+      type: object
+      required: [regionCode, name, activePlaceCount]
+      properties:
+        regionCode: { type: string }
+        name: { type: string }
+        parentCode: { type: string, nullable: true }
+        activePlaceCount: { type: integer }
+        parentName: { type: string, nullable: true }
+        shortName: { type: string }
+        level: { type: string, enum: [district] }
+    Photo:
+      type: object
+      nullable: true
+      description: null이면 화면은 업종별 기본 그림
+      properties:
+        url: { type: string, format: uri }
+        source: { type: string, example: 한국관광공사 }
+        license: { type: string, example: kogl-1 }
+    PlaceSummaryV2:
+      description: 1차 PlaceSummary + 아래 필드
+      type: object
+      properties:
+        photo: { $ref: '#/components/schemas/Photo' }
+        phone: { type: string, nullable: true }
+        breakStart: { type: string, nullable: true, example: '15:00' }
+        breakEnd: { type: string, nullable: true }
+        weeklyClosedDays: { type: array, items: { type: integer, minimum: 0, maximum: 6 } }
+        closedOnVisitDate: { type: boolean }
+        active: { type: boolean, description: false면 "더 이상 운영하지 않는 장소" 경고 }
+    CourseSpotV2:
+      description: 1차 CourseSpot + 아래 필드
+      type: object
+      properties:
+        arriveTime: { type: string, example: '13:50' }
+        startTime: { type: string, example: '14:00' }
+        endTime: { type: string, example: '15:30' }
+        waitMinutes: { type: integer, minimum: 0 }
+        cumulativeCost: { type: integer }
+        remainingBudget: { type: integer, description: 음수면 초과 }
+        changeable: { type: boolean }
+        changeBlockedReason: { type: string, nullable: true }
+        place: { $ref: '#/components/schemas/PlaceSummaryV2' }
+    WeatherSummary:
+      type: object
+      properties:
+        applied: { type: boolean }
+        precipType: { type: string, enum: [none, rain, snow, mixed], nullable: true }
+        precipFrom: { type: string, nullable: true, example: '14:00' }
+        precipPart: { type: string, enum: [am, pm, allday], nullable: true }
+        message: { type: string, example: 오후 2시부터 비 예보 · 실내 위주로 짰어요 }
+    CourseV2:
+      description: 1차 Course + 아래 필드. 1차 필드(weatherApplied, rainExpected, rationale, budget 등)는 그대로
+      type: object
+      properties:
+        spots: { type: array, items: { $ref: '#/components/schemas/CourseSpotV2' } }
+        timesEstimated: { type: boolean, description: 1차 코스로 시각이 아직 보정되지 않아 계산값을 보낸 경우 }
+        weather: { $ref: '#/components/schemas/WeatherSummary' }
+        perPersonCost: { type: integer, nullable: true, description: 1인 기준 예산일 때만 }
+        perPersonRemaining: { type: integer, nullable: true }
+        saved: { type: boolean, description: 회원 본인 코스일 때만 의미 }
+        deletable: { type: boolean }
+        deleteBlockedReason: { type: string, nullable: true }
+        deleteHowTo: { type: string, nullable: true, description: '구현 동기화(T109) — 삭제를 막은 사유의 해결 방법(예: "코스의 예약을 먼저 취소해 주세요")' }
+        savedAt: { type: string, format: date-time, nullable: true }
+        mapPoints:
+          type: array
+          description: 좌표가 있는 장소만, 방문 순서
+          items: { type: object, properties: { spotId: { type: integer }, order: { type: integer }, name: { type: string }, lat: { type: number }, lng: { type: number } } }
+        missingMapPoints: { type: integer, description: '구현 동기화(T109) — 좌표가 없어 지도에 못 그린 장소 수 (FR-255 안내용)' }
+    CourseSummaryV2:
+      description: 1차 CourseSummary + 아래 필드
+      type: object
+      properties:
+        saved: { type: boolean }
+        savedAt: { type: string, format: date-time, nullable: true }
+        placeCount: { type: integer }
+        totalCost: { type: integer }
+    SaveState:
+      type: object
+      properties: { courseCode: { type: string }, saved: { type: boolean }, savedAt: { type: string, format: date-time, nullable: true } }
+    AdminDashboard:
+      type: object
+      properties:
+        period: { type: object, properties: { from: { type: string, format: date }, to: { type: string, format: date } } }
+        empty: { type: boolean }
+        cards:
+          type: object
+          properties:
+            totalMembers: { type: integer }
+            membersByRole: { type: object, additionalProperties: { type: integer } }
+            newMembers: { type: integer }
+            courseCount: { type: integer }
+            avgSatisfaction: { type: number, nullable: true }
+            avgRouteSatisfaction: { type: number, nullable: true }
+        dailyCourses: { type: array, items: { type: object, properties: { date: { type: string, format: date }, count: { type: integer } } } }
+        regionCourses: { type: array, items: { type: object, properties: { regionCode: { type: string }, name: { type: string }, count: { type: integer } } } }
+        topPlaces:
+          type: array
+          items:
+            type: object
+            properties:
+              placeId: { type: integer }
+              name: { type: string }
+              regionName: { type: string }
+              category: { type: string }
+              includedCount: { type: integer }
+              avgRating: { type: number, nullable: true }
+    AdminPlaceInput:
+      type: object
+      required: [name, category, regionCode, address, lat, lng, indoorOutdoor]
+      properties:
+        name: { type: string, maxLength: 100 }
+        category: { type: string }
+        regionCode: { type: string, description: district만 }
+        address: { type: string, maxLength: 300 }
+        lat: { type: number }
+        lng: { type: number }
+        avgPrice: { type: integer, minimum: 0, nullable: true }
+        openTime: { type: string, nullable: true }
+        closeTime: { type: string, nullable: true }
+        breakStart: { type: string, nullable: true }
+        breakEnd: { type: string, nullable: true }
+        avgStayMinutes: { type: integer, nullable: true }
+        indoorOutdoor: { type: string, enum: [indoor, outdoor, both] }
+        parkingAvailable: { type: boolean, nullable: true }
+        bookingAvailable: { type: boolean, nullable: true }
+        phone: { type: string, nullable: true }
+        description: { type: string, nullable: true }
+        moodTags: { type: string, nullable: true }
+        photoUrl: { type: string, format: uri, nullable: true, description: https만 }
+        photoSource: { type: string, nullable: true }
+        photoLicense: { type: string, nullable: true }
+        mergeInto: { type: integer, nullable: true, description: 중복 후보와 병합할 때 }
+        forceSeparate: { type: boolean, default: false }
+    AdminPlace:
+      allOf:
+        - { $ref: '#/components/schemas/AdminPlaceInput' }
+        - type: object
+          properties:
+            placeId: { type: integer }
+            active: { type: boolean }
+            sourceType: { type: string }
+            organizationName: { type: string, nullable: true }
+            updatedAt: { type: string, format: date-time, nullable: true }
+            staleWarning: { type: boolean }
+    ImportJob:
+      type: object
+      properties:
+        jobId: { type: integer }
+        status: { type: string, enum: [previewed, committed, expired] }
+        totalRows: { type: integer }
+        validRows: { type: integer }
+        errorRows: { type: integer }
+        warningRows: { type: integer }
+        successRows: { type: integer, nullable: true }
+        failedRows: { type: integer, nullable: true }
+        rows:
+          type: array
+          items:
+            type: object
+            properties:
+              line: { type: integer }
+              name: { type: string }
+              status: { type: string, enum: [valid, warning, error] }
+              messages: { type: array, items: { type: string } }
+              duplicateOf: { type: integer, nullable: true }
+    AdminRegion:
+      type: object
+      properties:
+        regionCode: { type: string }
+        name: { type: string }
+        level: { type: string, enum: [province, district] }
+        parentCode: { type: string, nullable: true }
+        isOpen: { type: boolean }
+        activePlaceCount: { type: integer }
+        categoryCounts: { type: object, additionalProperties: { type: integer }, example: { food: 14, cafe: 8, sight: 6, activity: 3 } }
+        meetsThreshold: { type: boolean }
+        adjacentCodes: { type: array, items: { type: string } }

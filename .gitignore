@@ -44,3 +44,6 @@ backup*.sql
 *.p12
 .npmrc
 .git-credentials
+
+# DB backups (2차 T001)
+backups/

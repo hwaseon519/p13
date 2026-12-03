@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" role="img" aria-label="축제 기본 그림">
+  <!-- 2차 R2-6 (FR-262): 사진이 없을 때 쓰는 업종별 기본 그림. 색은 SD_04 토큰 값 (#FEF1EE / #C8321E). -->
+  <rect width="320" height="200" fill="#FEF1EE"/>
+  <g fill="none" stroke="#C8321E" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" transform="translate(120 60)"><path d="M8 76L28 8l44 44zM44 4c4 6 12 6 16 0M68 20c4 6 10 8 12 4M60 0v-0"/></g>
+  <text x="160" y="176" text-anchor="middle" font-family="Pretendard, 'Apple SD Gothic Neo', sans-serif" font-size="18" font-weight="700" fill="#C8321E">축제</text>
+</svg>

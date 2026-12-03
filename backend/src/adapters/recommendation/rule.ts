@@ -138,10 +138,12 @@ export class RuleEngine implements RecommendationEngine {
     if (liked.length) r.push(`좋아하는 ${[...new Set(liked)].join('·')}을(를) 넣었어요`);
     if (input.rain) {
       const indoor = picked.filter((c) => c.indoorOutdoor !== 'outdoor').length;
+      // 2차 R2-8 (FR-282): 눈·비와 눈도 비와 같은 실내 우선 규칙, 문구만 강수 형태에 맞춘다.
+      const w = precipWord(input.precipType);
       r.push(
         input.indoorOutdoorPref === 'outdoor'
-          ? '비 예보가 있지만 실외를 원하셔서 그대로 넣었어요. 우산을 챙기세요'
-          : `비 예보라 실내 장소를 우선했어요 (${indoor}/${picked.length}곳 실내)`,
+          ? `${w} 예보가 있지만 실외를 원하셔서 그대로 넣었어요. ${input.precipType === 'snow' ? '미끄럼에 주의하세요' : '우산을 챙기세요'}`
+          : `${w} 예보라 실내 장소를 우선했어요 (${indoor}/${picked.length}곳 실내)`,
       );
     }
     if (input.mood && MOOD_LABELS[input.mood]) r.push(`${MOOD_LABELS[input.mood]} 분위기의 장소에 점수를 더 줬어요`);
@@ -149,3 +151,6 @@ export class RuleEngine implements RecommendationEngine {
     return r;
   }
 }
+
+/** 2차 R2-8: 강수 형태 → 문구 */
+export const precipWord = (t?: string) => (t === 'snow' ? '눈' : t === 'mixed' ? '비 또는 눈' : '비');
